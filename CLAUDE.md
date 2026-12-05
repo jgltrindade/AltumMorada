@@ -1,0 +1,84 @@
+# CLAUDE.md — Altum Morada
+
+Instruções permanentes para trabalhar neste repositório. Especificação original em `docs/Altum_Morada_Prompt_Mestre_Claude_Code.md`
+e `docs/Altum_Morada_Documentacao_Tecnica.docx`. Em caso de conflito entre docs, prevalecem as decisões registradas aqui e em `docs/planning.md`.
+
+## Produto
+
+Gestão imobiliária **single-company** (sem multi-tenancy/SaaS), servidor local, acesso pela LAN.
+**Prioridade máxima:** gestão de imóveis, contratos de locação e integridade financeira. Roleta de leads é secundária.
+
+## Fase atual
+
+**Fase 2 concluída (fundação: auth, usuários, perfis/permissões, auditoria, Docker/Nginx).** Próxima: Fase 3 — Design system (layout com sidebar, tabela paginada, formulários, estados) com a página de usuários como CRUD real.
+Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` §7.
+
+## Arquitetura (resumo)
+
+- `backend/src`: `AltumMorada.Domain` → `Application` → `Infrastructure` → `API`. Testes em `backend/tests` (`UnitTests`, `IntegrationTests`).
+- Organização por **feature** em cada camada. Casos de uso = classes simples registradas no DI. **Sem MediatR, sem repositório genérico.**
+- Controllers finos: recebem DTO, chamam caso de uso, devolvem resultado. Regra de negócio **nunca** em controller nem só no frontend.
+- `frontend/`: SPA React servida pelo Nginx na mesma origem da API (`/api`).
+- Detalhes: `docs/architecture.md`.
+
+## Versões fixadas (verificadas em 2026-12-05)
+
+- .NET 10 LTS, EF Core 10.0.x, provedor **`MySql.EntityFrameworkCore` 10.0.x (Oracle)** — Pomelo não suporta EF Core 10.
+- MySQL 8.4 (imagem `mysql:8.4.9`; local: serviço `MySQL84` 8.4.9).
+- Node 26 LTS; React 19, Vite 8, Tailwind 4, TanStack Query 5, React Router 8, Zod 4.
+- Versões de pacotes centralizadas em `backend/Directory.Packages.props`. Antes de adicionar/atualizar pacote, confirmar compatibilidade com net10/EF Core 10.
+
+## Convenções de dados (obrigatórias)
+
+- Dinheiro `decimal` / `DECIMAL(18,2)`; percentuais `DECIMAL(9,6)`; participação `DECIMAL(7,4)`. Nunca `float/double` para valores.
+- Arredondamento `MidpointRounding.AwayFromZero`, 2 casas, por item.
+- Instantes em UTC (`DateTime` Kind Utc, `DATETIME(6)`); datas civis com `DateOnly` (`DATE`); exibição em `America/Sao_Paulo`.
+- Usar `TimeProvider` (injeção) — nunca `DateTime.Now`/`UtcNow` direto em regra de negócio.
+- Enums persistidos como string.
+- Migrations sempre versionadas; nunca editar migration já aplicada em ambiente compartilhado; nunca `EnsureCreated`.
+- Registros financeiros (cobranças, pagamentos, reajustes, repasses) **não são apagados**: cancelamento/estorno rastreável.
+- Operações críticas em transação explícita com `SELECT … FOR UPDATE`; índices únicos como última barreira contra duplicidade.
+
+## Segurança
+
+- Autorização por permissão em **todo** endpoint (`[RequirePermission]`); escopo de dados na Application.
+- Tokens em cookies HttpOnly; CSRF double-submit (`X-CSRF-Token`). Não expor tokens ao JavaScript.
+- Nunca registrar em log/auditoria: senhas, tokens, documentos completos, dados bancários completos.
+- Uploads: validar extensão, tamanho e assinatura binária; nome físico gerado; download só pela API.
+- Nunca versionar `.env`, certificados, `storage/`, backups. Nunca commitar credenciais (inclusive de teste reais).
+
+## Frontend
+
+- TypeScript strict; evitar `any` (usar `unknown` + validação Zod nas bordas).
+- Dados do servidor sempre via TanStack Query + API real — **proibido** dado estático simulando operação.
+- Toda página: estados de carregamento, vazio, erro e sucesso. Todo botão executa ação real.
+- Identidade: base clara, azul-marinho institucional, cinzas neutros, verde (positivo), vermelho (alerta/atraso), sidebar + cabeçalho, ícones Lucide.
+
+## Comandos
+
+```bash
+dotnet build backend/AltumMorada.slnx
+dotnet test backend/AltumMorada.slnx
+dotnet ef migrations add <Nome> -p backend/src/AltumMorada.Infrastructure -s backend/src/AltumMorada.API
+cd frontend && npm run dev | npm run build | npm run lint | npm test
+docker compose -f infrastructure/docker-compose.dev.yml --env-file .env up -d          # MySQL dev em 127.0.0.1:3307
+docker compose -f infrastructure/docker-compose.yml --env-file .env up -d --build      # stack completo (HTTPS)
+```
+
+## Ambiente de desenvolvimento conhecido
+
+- Windows 11; MySQL 8.4.9 local em execução (serviço `MySQL84`).
+- WSL 3.0.5 (reinstalado em 2026-12-05 após corrupção do pacote da Store) e Docker Desktop 4.99 / Engine 29.9.3 funcionando.
+  O Docker Desktop não inicia sozinho: se `docker info` falhar, rodar `docker desktop start`.
+- Testes de integração usam MySQL real via `ALTUM_TEST_MYSQL` (banco `altum_test_<id>` criado/removido por execução) ou, sem a variável, Testcontainers (`mysql:8.4.9`). Nunca usar banco em memória para testar transações/constraints.
+- `dotnet test` roda no Microsoft.Testing.Platform (`backend/global.json`); não adicionar `Microsoft.NET.Test.Sdk`/VSTest.
+- Provedor Oracle: `DateOnly` precisa do conversor da convenção; `DateOnly.AddDays` não traduz em LINQ; colunas geradas saem `VIRTUAL`.
+- Preview: `.claude/launch.json` tem `api` (porta 5004) e `web` (5173). Pare o `api` antes de `dotnet build` (lock de DLL).
+
+## Regras de trabalho
+
+1. Inspecionar antes de alterar; não sobrescrever código sem justificativa.
+2. Incrementos pequenos e verificáveis; build e testes verdes antes de declarar concluído.
+3. Perguntar somente quando a ambiguidade alterar arquitetura ou regra de negócio; caso contrário, seguir os padrões de `docs/business-rules.md` e registrar.
+4. Registrar decisões relevantes em `docs/architecture.md` §9 (ADR) e atualizar `docs/database.md`/`docs/business-rules.md` no mesmo incremento.
+5. Não fazer alterações destrutivas no banco sem backup e validação.

@@ -1,0 +1,161 @@
+# Altum Morada — Arquitetura
+
+Status: **proposta (Fase 1)**. Atualizar à medida que decisões forem implementadas.
+
+## 1. Contexto
+
+Sistema interno de uma única imobiliária (single-company, sem multi-tenancy), executado em servidor local e
+acessado por navegadores na rede da empresa. Foco: gestão de imóveis, administração de locações e integridade
+financeira. CRM e roleta de leads são secundários.
+
+```
+ Estações (navegador) ──HTTPS──► Nginx (altum.local:443)
+                                  ├── /            → SPA React (arquivos estáticos)
+                                  └── /api/*       → API ASP.NET Core (rede interna do Compose)
+                                                       ├── MySQL 8.4 (rede interna, sem porta publicada)
+                                                       └── /data/storage (volume: imagens, documentos)
+```
+
+## 2. Camadas do backend
+
+| Projeto | Depende de | Contém | Não contém |
+|---|---|---|---|
+| `AltumMorada.Domain` | — | Entidades, enums, value objects (`Money`, `Percentage`, `Competence`, `CpfCnpj`), regras invariantes puras (ex.: cálculo de saldo, transição de status), exceções de domínio | EF Core, HTTP, I/O |
+| `AltumMorada.Application` | Domain | Casos de uso por feature, DTOs, validadores (FluentValidation), interfaces (`IAppDbContext`, `IFileStorage`, `ICurrentUser`, `IAuditWriter`, `IPasswordHasher`), regras de autorização por escopo de dados, cálculos financeiros orquestrados | Controllers, SQL específico |
+| `AltumMorada.Infrastructure` | Application, Domain | `AppDbContext`, configurações Fluent API, migrations, interceptores (auditoria, timestamps, versão), storage em disco, hashing, geração de tokens, SQL bruto para bloqueios | Regras de negócio |
+| `AltumMorada.API` | Application, Infrastructure | Endpoints (controllers finos), autenticação por cookie/JWT, políticas por permissão, CSRF, rate limiting, `ProblemDetails`, health checks, OpenAPI, composição (DI) | Regras de negócio |
+
+### Organização por feature
+
+```
+Application/
+  Properties/   CreateProperty.cs, UpdateProperty.cs, PropertyQueries.cs, PropertyDtos.cs, Validators.cs
+  Rentals/
+    Contracts/  Charges/  Payments/  Adjustments/  Transfers/
+  Leads/        Distribution/ (roleta)
+  ...
+```
+
+Cada caso de uso é uma classe com um método `Handle/ExecuteAsync`, registrada no DI. Sem MediatR (licença comercial
+e indireção desnecessária). O `AppDbContext` é usado diretamente via `IAppDbContext`; não há repositório genérico.
+
+### Erros
+
+- Validação → `400` com `ValidationProblemDetails` (campos em camelCase para o React Hook Form).
+- Regra de negócio violada → `DomainException`/`BusinessRuleException` → `422` com código estável (`rental.charge.duplicate`).
+- Concorrência otimista → `409`.
+- Não encontrado → `404`; sem permissão → `403`; sem sessão → `401`.
+
+## 3. Autenticação e autorização
+
+### Fluxo
+
+1. `POST /api/auth/login` (e-mail + senha, rate limited, mensagem genérica em falha, bloqueio temporário após N tentativas).
+2. Resposta define cookies:
+   - `am_at` — JWT de acesso, 15 min, `HttpOnly; Secure; SameSite=Strict; Path=/api`.
+   - `am_rt` — refresh token opaco (256 bits), `HttpOnly; Secure; SameSite=Strict; Path=/api/auth`.
+   - `am_csrf` — token CSRF aleatório, **não** HttpOnly, lido pelo frontend e enviado em `X-CSRF-Token`.
+3. `POST /api/auth/refresh` rotaciona o refresh token: o anterior é marcado como substituído. Reuso de um token já
+   rotacionado revoga **toda a família** (sessão comprometida).
+4. `POST /api/auth/logout` revoga a família atual e limpa os cookies.
+5. Sessões: `GET /api/auth/sessions` lista famílias ativas (dispositivo, IP, último uso); usuário pode revogar as suas;
+   administrador pode revogar de qualquer usuário.
+6. Redefinição administrativa: administrador gera senha temporária (exibida uma única vez) com `MustChangePassword=true`;
+   todas as sessões do usuário são revogadas.
+
+Refresh tokens são armazenados apenas como hash SHA-256. Desativar um usuário revoga suas sessões.
+
+### Permissões
+
+- Perfis (`Roles`): Administrador, Gerente, Corretor, Assistente — seed com permissões padrão, editáveis pelo administrador.
+- Permissões são códigos (`users.manage`, `properties.read`, `properties.write`, `rentals.charges.generate`,
+  `rentals.payments.register`, `rentals.payments.reverse`, `rentals.adjustments.approve`, `transfers.approve`,
+  `owners.bank.read`, `audit.read`, …). Lista completa em `business-rules.md` §1.
+- Cada endpoint declara `[RequirePermission("...")]` (política dinâmica). As permissões efetivas vão no JWT como claim
+  compacta; alterações de perfil exigem novo login ou expiram em até 15 min.
+- **Escopo de dados** (ex.: corretor vê apenas leads/negociações atribuídos) é aplicado nas consultas da camada Application,
+  nunca apenas no frontend.
+
+## 4. Persistência
+
+- MySQL 8.4, `utf8mb4_0900_ai_ci`, servidor em UTC.
+- Provedor: `MySql.EntityFrameworkCore` 10.0.x (Oracle; ver `planning.md` R1).
+- Migrations versionadas em `Infrastructure/Persistence/Migrations`; aplicação automática **somente** em desenvolvimento
+  (`Database:AutoMigrate`); em produção via comando explícito `dotnet AltumMorada.API.dll --migrate [--seed]`
+  (no Compose: `docker compose run --rm api --migrate --seed`) precedido de backup.
+- Interceptores de `SaveChanges`: `CreatedAt/UpdatedAt/CreatedById/UpdatedById`, incremento de `Version`, auditoria.
+- Bloqueio pessimista com `FromSql($"SELECT ... FOR UPDATE")` dentro de transação explícita.
+- Retry limitado para deadlock (1213) e lock wait timeout (1205) apenas em operações idempotentes ou reexecutáveis por inteiro.
+- Propriedades marcadas com `[NotVersioned]` (contadores de login, último acesso) não incrementam `Version`, para que
+  logins simultâneos não gerem conflito de concorrência em edições administrativas.
+
+### Resultado do spike do provedor Oracle (Fase 2)
+
+| Recurso | Resultado | Como usamos |
+|---|---|---|
+| `DECIMAL(18,2)`, `DATETIME(6)` UTC, enums string, JSON | OK | Convenções globais no `AppDbContext` (conversor UTC força `Kind=Utc`) |
+| `DateOnly` ↔ `DATE` | Leitura falha sem conversor | `DateOnlyConverter` (DateOnly ↔ DateTime) aplicado por convenção |
+| `DateOnly.AddDays` em LINQ | Não traduz | Calcular limites em C# antes da consulta; `Year`/`Month` traduzem |
+| Coluna gerada `stored: true` | Flag ignorada (gera `VIRTUAL`) | Aceito: índice único sobre coluna VIRTUAL funciona no MySQL 8.4 |
+| `CHECK` (3819), duplicidade (1062) | OK | Mapeados para 422/409 no `ApiExceptionHandler` |
+| Token de concorrência, `ExecuteUpdate` | OK | `IVersioned.Version` |
+| `FOR UPDATE` / `SKIP LOCKED` via `FromSql` | OK | Login, troca de senha, refresh; roleta e cobranças nas próximas fases |
+| `EnableRetryOnFailure` | Disponível | Não habilitado globalmente (incompatível com transações explícitas sem `ExecutionStrategy`) |
+
+## 5. Armazenamento de arquivos
+
+- `IFileStorage` com implementação `LocalDiskFileStorage` (raiz configurável, ex.: `/data/storage`).
+- Nome físico: `{yyyy}/{MM}/{guid}{ext}` — nunca o nome enviado pelo usuário.
+- Validação: lista de extensões permitidas, tamanho máximo, **verificação de assinatura (magic bytes)**, MIME coerente;
+  imagens reprocessadas/medidas para descartar arquivos inválidos; SHA-256 armazenado.
+- Download via `GET /api/documents/{id}/content` com autorização, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`.
+  O Nginx **não** serve o diretório de storage.
+
+## 6. Frontend
+
+- Vite + React + TypeScript (strict, sem `any` indiscriminado), Tailwind 4, shadcn/ui, Lucide.
+- React Router em modo SPA com rotas protegidas por sessão e por permissão (apenas UX; o backend decide).
+- TanStack Query para todos os dados do servidor; chaves por feature; invalidação após mutações.
+- React Hook Form + Zod; os esquemas espelham as validações do backend, que continuam sendo a fonte da verdade.
+- Cliente HTTP (`fetch`) com `credentials: 'include'`, envio de `X-CSRF-Token`, refresh automático único em `401`
+  (fila de requisições aguardando) e mapeamento de `ProblemDetails` para erros de formulário.
+- Datas exibidas em `America/Sao_Paulo` com `Intl.DateTimeFormat`; moeda `pt-BR`/`BRL`.
+- Estados obrigatórios em toda página: carregando (skeleton), vazio, erro (com nova tentativa) e sucesso (toast).
+
+## 7. Observabilidade e operação
+
+- Logs estruturados JSON para stdout (coletados pelo Docker); `CorrelationId` por requisição; sem senhas, tokens,
+  documentos completos ou dados bancários.
+- Health checks: `/api/health/live` (processo) e `/api/health/ready` (MySQL + storage gravável).
+- Auditoria funcional em tabela própria (`AuditLogs`), separada dos logs técnicos.
+
+## 8. Estratégia de testes
+
+| Tipo | Ferramentas | Escopo |
+|---|---|---|
+| Unitários | xUnit v3 | Regras de domínio e cálculos: cobrança, pró-rata, multa/juros, imputação, saldo, reajuste, participação, repasse, roleta (algoritmo de fila), hashing/tokens, avaliação de permissões |
+| Integração | xUnit v3 + `WebApplicationFactory` + **MySQL real** | Endpoints com auth/CSRF, migrations, constraints/índices únicos, transações, `FOR UPDATE`, concorrência (N requisições paralelas na roleta e na geração de cobranças) |
+| Frontend | Vitest + Testing Library (Fase 3+) | Componentes críticos e formulários |
+
+Banco para integração: se `ALTUM_TEST_MYSQL` estiver definida (connection string de um servidor descartável), cada
+execução cria um banco `altum_test_<id>`, aplica migrations e o remove ao final; caso contrário, `Testcontainers.MySql`
+sobe um `mysql:8.4.9` temporário (exige Docker). Banco em memória/SQLite **não** é usado. O relógio é um
+`FakeTimeProvider` compartilhado; testes que o avançam ficam numa coleção sem paralelismo.
+Os testes rodam no **Microsoft.Testing.Platform** (`global.json`), exigido pelo SDK do .NET 10 para `dotnet test`.
+
+## 9. Decisões registradas (ADR resumido)
+
+| Data | Decisão | Alternativas descartadas |
+|---|---|---|
+| 2026-12-05 | .NET 10 LTS + EF Core 10 + provedor Oracle | Pomelo (sem EF 10); .NET 11 (STS); .NET 8/EF 9 (fim de suporte) |
+| 2026-12-05 | Monólito modular, mesma origem via Nginx | Microsserviços; SPA em origem separada com CORS |
+| 2026-12-05 | Tokens em cookies HttpOnly + CSRF double-submit | Tokens em `localStorage` (expostos a XSS) |
+| 2026-12-05 | Casos de uso como classes simples, sem MediatR/repositório genérico | MediatR, Repository<T> |
+| 2026-12-05 | Itens de cobrança em tabela + alocação de pagamentos | Colunas fixas por encargo (não rastreiam o que foi recebido de cada parte) |
+| 2026-12-05 | Access token aceito **somente** do cookie `am_at` (cabeçalho `Authorization` ignorado) | Aceitar ambos (amplia superfície de ataque sem necessidade) |
+| 2026-12-05 | Refresh com rotação, revogação da família em reuso e janela de 20 s para abas concorrentes (`auth.refresh_concurrent`) | Rotação estrita (deslogaria usuários com várias abas) |
+| 2026-12-05 | `SELECT … FOR UPDATE` na linha do usuário no login e na troca de senha | Sem bloqueio (logins simultâneos causavam deadlock 1213 entre FK S-lock e X-lock) |
+| 2026-12-05 | `[NotVersioned]` para campos de login | Version em toda alteração (409 espúrio em logins concorrentes) |
+| 2026-12-05 | Colunas geradas VIRTUAL para unicidade condicional | Triggers; STORED via SQL bruto em migration (o provedor ignora `stored`) |
+| 2026-12-05 | Testes em Microsoft.Testing.Platform + xUnit v3; MySQL real (variável ou Testcontainers) | VSTest (não suportado pelo SDK 10); banco em memória |
+| 2026-12-05 | Configuração do MySQL por argumentos de linha de comando no Compose | `.cnf` montado (ignorado pelo MySQL quando o arquivo é gravável por todos, caso do Windows) |

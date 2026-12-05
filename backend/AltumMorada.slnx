@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AltumMorada.API/AltumMorada.API.csproj" />
+    <Project Path="src/AltumMorada.Application/AltumMorada.Application.csproj" />
+    <Project Path="src/AltumMorada.Domain/AltumMorada.Domain.csproj" />
+    <Project Path="src/AltumMorada.Infrastructure/AltumMorada.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AltumMorada.IntegrationTests/AltumMorada.IntegrationTests.csproj" />
+    <Project Path="tests/AltumMorada.UnitTests/AltumMorada.UnitTests.csproj" />
+  </Folder>
+</Solution>

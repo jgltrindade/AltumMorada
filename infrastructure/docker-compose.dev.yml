@@ -1,0 +1,40 @@
+# Somente para desenvolvimento: sobe apenas o MySQL, publicado em 127.0.0.1:3307
+# (a porta 3306 do host é usada pelo MySQL local do Windows).
+# Uso: docker compose -f infrastructure/docker-compose.dev.yml --env-file .env up -d
+#
+# A configuração do servidor é passada por argumentos (e não por arquivo .cnf montado),
+# porque o MySQL ignora arquivos de configuração "world-writable", que é como bind mounts
+# do Windows aparecem dentro do container. Manter em sincronia com docker-compose.yml.
+name: altum-morada-dev
+
+services:
+  mysql:
+    image: mysql:8.4.9
+    container_name: altum-mysql-dev
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --skip-name-resolve
+      - --sql-mode=STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION,ONLY_FULL_GROUP_BY
+      - --innodb-lock-wait-timeout=15
+      - --max-connections=200
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-altum_morada}
+      MYSQL_USER: ${MYSQL_USER:-altum_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?defina MYSQL_PASSWORD no .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?defina MYSQL_ROOT_PASSWORD no .env}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - altum_mysql_dev_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+volumes:
+  altum_mysql_dev_data:

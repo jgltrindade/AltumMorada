@@ -1,0 +1,56 @@
+using AltumMorada.Application.Abstractions;
+using AltumMorada.Domain.Common;
+using AltumMorada.Domain.Security;
+using AltumMorada.Domain.Settings;
+using AltumMorada.Infrastructure.Persistence.Conventions;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace AltumMorada.Infrastructure.Persistence;
+
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IAppDbContext
+{
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
+    public DbSet<CodeSequence> CodeSequences => Set<CodeSequence>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder b)
+    {
+        b.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>().HaveColumnType("datetime(6)");
+        b.Properties<DateTime?>().HaveConversion<UtcDateTimeConverter>().HaveColumnType("datetime(6)");
+        b.Properties<DateOnly>().HaveConversion<DateOnlyConverter>().HaveColumnType("date");
+        b.Properties<DateOnly?>().HaveConversion<DateOnlyConverter>().HaveColumnType("date");
+        b.Properties<decimal>().HavePrecision(18, 2);
+        b.Properties<decimal?>().HavePrecision(18, 2);
+        b.Properties<string>().HaveMaxLength(255);
+        b.Properties<Guid>().HaveConversion<GuidToStringConverter>().HaveMaxLength(36);
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        foreach (var entity in modelBuilder.Model.GetEntityTypes())
+        {
+            // Enums persistidos como texto (legível e estável a reordenação).
+            foreach (var property in entity.GetProperties())
+            {
+                var type = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+                if (type.IsEnum)
+                {
+                    property.SetValueConverter(typeof(EnumToStringConverter<>).MakeGenericType(type));
+                    property.SetMaxLength(40);
+                }
+            }
+
+            if (typeof(IVersioned).IsAssignableFrom(entity.ClrType))
+                entity.FindProperty(nameof(IVersioned.Version))!.IsConcurrencyToken = true;
+        }
+    }
+}

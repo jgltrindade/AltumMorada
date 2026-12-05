@@ -1,0 +1,45 @@
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.pfx
+*.key
+*.pem
+infrastructure/nginx/certs/
+
+# Dados locais (nunca versionar)
+storage/
+backups/
+infrastructure/backups/
+*.sql.gz
+*.tar.gz
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+.vs/
+*.rsuser
+artifacts/
+efbundle*
+
+# Node / frontend
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# IDEs e SO
+.idea/
+.vscode/*
+!.vscode/extensions.json
+Thumbs.db
+.DS_Store
+
+# Logs
+logs/
+*.log

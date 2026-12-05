@@ -1,0 +1,141 @@
+using System.Text.Json;
+using AltumMorada.Application.Abstractions;
+using AltumMorada.Domain.Security;
+using AltumMorada.Domain.Settings;
+using AltumMorada.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace AltumMorada.Infrastructure.Seeding;
+
+/// <summary>
+/// Seed idempotente: catálogo de permissões, perfis padrão, configurações iniciais, administrador inicial
+/// e (somente em desenvolvimento) usuários de demonstração. Nunca remove dados existentes.
+/// </summary>
+public sealed class DatabaseSeeder(AppDbContext db, IPasswordHasher hasher, TimeProvider clock, ILogger<DatabaseSeeder> logger)
+{
+    public async Task SeedAsync(SeedOptions options, bool isDevelopment, CancellationToken ct = default)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var newPermissionCodes = await SyncPermissionsAsync(ct);
+        await SyncRolesAsync(newPermissionCodes, ct);
+        await SeedSettingsAsync(options, now, ct);
+        await db.SaveChangesAsync(ct);
+
+        await SeedAdminAsync(options, now, ct);
+        if (isDevelopment && options.DemoUsers) await SeedDemoUsersAsync(options, now, ct);
+
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+    }
+
+    private async Task<HashSet<string>> SyncPermissionsAsync(CancellationToken ct)
+    {
+        var existing = await db.Permissions.ToDictionaryAsync(p => p.Code, ct);
+        var created = new HashSet<string>();
+        foreach (var def in Permissions.All)
+        {
+            if (existing.TryGetValue(def.Code, out var p)) p.Update(def.Module, def.Description);
+            else
+            {
+                db.Permissions.Add(new Permission(def.Code, def.Module, def.Description));
+                created.Add(def.Code);
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        if (created.Count > 0) logger.LogInformation("Seed: {Count} permissões criadas", created.Count);
+        return created;
+    }
+
+    /// <summary>
+    /// Perfis novos recebem as permissões padrão. Perfis existentes só recebem permissões recém-criadas
+    /// (novas versões do sistema), preservando ajustes feitos pelo administrador.
+    /// </summary>
+    private async Task SyncRolesAsync(HashSet<string> newPermissionCodes, CancellationToken ct)
+    {
+        var permissions = await db.Permissions.ToDictionaryAsync(p => p.Code, ct);
+        var roles = await db.Roles.Include(r => r.Permissions).ToDictionaryAsync(r => r.Name, ct);
+
+        foreach (var (roleName, defaults) in SystemRoles.DefaultPermissions)
+        {
+            if (!roles.TryGetValue(roleName, out var role))
+            {
+                role = new Role(roleName, SystemRoles.Descriptions[roleName], isSystem: true);
+                db.Roles.Add(role);
+                await db.SaveChangesAsync(ct);
+                foreach (var code in defaults) role.AddPermission(permissions[code].Id);
+                logger.LogInformation("Seed: perfil {Role} criado", roleName);
+            }
+            else
+            {
+                foreach (var code in defaults.Where(newPermissionCodes.Contains)) role.AddPermission(permissions[code].Id);
+            }
+        }
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task SeedSettingsAsync(SeedOptions options, DateTime now, CancellationToken ct)
+    {
+        var defaults = new Dictionary<string, object>
+        {
+            ["presence"] = new { validityHours = 5, qrTtlMinutes = 5, publicBaseUrl = options.PublicBaseUrl },
+            // Decisão D3 (docs/planning.md §9): padrões editáveis por contrato.
+            ["rentals.defaults"] = new { lateFeePercent = 10.0m, interestPercentMonthly = 1.0m },
+            ["uploads.limits"] = new { maxImageMb = 10, maxDocumentMb = 20, maxImagesPerProperty = 40 },
+        };
+        var keys = defaults.Keys.ToList();
+        var existing = await db.SystemSettings.Where(s => keys.Contains(s.Key)).Select(s => s.Key).ToListAsync(ct);
+        foreach (var (key, value) in defaults.Where(kv => !existing.Contains(kv.Key)))
+            db.SystemSettings.Add(new SystemSetting(key, JsonSerializer.Serialize(value), now, null));
+    }
+
+    private async Task SeedAdminAsync(SeedOptions options, DateTime now, CancellationToken ct)
+    {
+        var adminRole = await db.Roles.SingleAsync(r => r.Name == SystemRoles.Administrator, ct);
+        var hasAdmin = await db.UserRoles.AnyAsync(ur => ur.RoleId == adminRole.Id, ct);
+        if (hasAdmin) return;
+
+        if (string.IsNullOrWhiteSpace(options.AdminEmail) || string.IsNullOrWhiteSpace(options.AdminPassword))
+        {
+            logger.LogWarning("Seed: nenhum administrador existe e Seed:AdminEmail/AdminPassword não foram informados");
+            return;
+        }
+        if (options.AdminPassword.Length < User.MinPasswordLength)
+            throw new InvalidOperationException($"Seed:AdminPassword deve ter ao menos {User.MinPasswordLength} caracteres.");
+
+        var admin = new User(options.AdminName, options.AdminEmail, hasher.Hash(options.AdminPassword), mustChangePassword: true, now);
+        admin.SetRoles([adminRole.Id]);
+        db.Users.Add(admin);
+        logger.LogInformation("Seed: administrador inicial criado ({Email}); troca de senha exigida no primeiro acesso", admin.Email);
+    }
+
+    private async Task SeedDemoUsersAsync(SeedOptions options, DateTime now, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(options.DemoPassword) || options.DemoPassword.Length < User.MinPasswordLength)
+        {
+            logger.LogWarning("Seed: usuários de demonstração ignorados (Seed:DemoPassword ausente ou curta)");
+            return;
+        }
+
+        var roles = await db.Roles.ToDictionaryAsync(r => r.Name, ct);
+        (string Name, string Email, string Role, string? Creci)[] demo =
+        [
+            ("Gerente Demonstração", "gerente@altum.local", SystemRoles.Manager, null),
+            ("Corretor Demonstração", "corretor@altum.local", SystemRoles.Broker, "123456"),
+            ("Assistente Demonstração", "assistente@altum.local", SystemRoles.Assistant, null),
+        ];
+
+        foreach (var d in demo)
+        {
+            var normalized = User.NormalizeEmail(d.Email);
+            if (await db.Users.AnyAsync(u => u.NormalizedEmail == normalized, ct)) continue;
+            var user = new User(d.Name, d.Email, hasher.Hash(options.DemoPassword), mustChangePassword: false, now);
+            user.UpdateProfile(d.Name, d.Email, null, d.Creci, d.Creci is null ? null : "SP", d.Creci is null ? null : "Corretor de imóveis");
+            user.SetRoles([roles[d.Role].Id]);
+            db.Users.Add(user);
+        }
+        logger.LogInformation("Seed: usuários de demonstração verificados");
+    }
+}

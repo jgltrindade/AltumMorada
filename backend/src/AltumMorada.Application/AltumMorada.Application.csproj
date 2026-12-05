@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\AltumMorada.Domain\AltumMorada.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- EF Core Relational (sem provedor) para LINQ, transações e FromSql via IAppDbContext; decisão registrada em docs/architecture.md §9 -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AltumMorada.UnitTests" />
+  </ItemGroup>
+</Project>
