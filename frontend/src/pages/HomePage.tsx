@@ -1,6 +1,7 @@
 import { Loader2, LogOut, MonitorSmartphone, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/feedback/States'
+import { PageHeader } from '@/components/page/PageHeader'
 import { errorMessage } from '@/lib/errors'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,13 +12,11 @@ export function HomePage() {
   const { data: user } = useSession()
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Olá, {user?.name.split(' ')[0]}</h1>
-        <p className="text-sm text-muted-foreground">
-          Fundação do sistema concluída. Os módulos de imóveis, comercial e locações chegam nas próximas fases.
-        </p>
-      </div>
+    <div className="animate-in fade-in duration-300">
+      <PageHeader
+        title={`Olá, ${user?.name.split(' ')[0] ?? ''}`}
+        description="Os módulos de imóveis, comercial e locações chegam nas próximas fases."
+      />
       <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
         <AccessCard />
         <SessionsCard />

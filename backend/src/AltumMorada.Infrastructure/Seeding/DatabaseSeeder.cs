@@ -122,6 +122,7 @@ public sealed class DatabaseSeeder(AppDbContext db, IPasswordHasher hasher, Time
         var roles = await db.Roles.ToDictionaryAsync(r => r.Name, ct);
         (string Name, string Email, string Role, string? Creci)[] demo =
         [
+            ("Administrador Demonstração", "administrador@altum.local", SystemRoles.Administrator, null),
             ("Gerente Demonstração", "gerente@altum.local", SystemRoles.Manager, null),
             ("Corretor Demonstração", "corretor@altum.local", SystemRoles.Broker, "123456"),
             ("Assistente Demonstração", "assistente@altum.local", SystemRoles.Assistant, null),

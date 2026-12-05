@@ -122,6 +122,25 @@ Refresh tokens são armazenados apenas como hash SHA-256. Desativar um usuário 
 - Datas exibidas em `America/Sao_Paulo` com `Intl.DateTimeFormat`; moeda `pt-BR`/`BRL`.
 - Estados obrigatórios em toda página: carregando (skeleton), vazio, erro (com nova tentativa) e sucesso (toast).
 
+### Design system (Fase 3)
+
+| Peça | Onde | Uso |
+|---|---|---|
+| Tokens de cor | `src/index.css` | Azul-marinho institucional (`--primary`, `--sidebar`), `--success` (verde), `--destructive` (vermelho), `--warning` |
+| Layout | `layouts/AppLayout.tsx`, `components/layout/` | Sidebar recolhível (ícones no desktop, gaveta no celular) + cabeçalho com menu do usuário |
+| Navegação | `app/navigation.ts` | Itens com permissão exigida; **só módulos implementados** aparecem (sem itens "em breve") |
+| Guardas de rota | `app/RequireAuth.tsx`, `app/RequirePermission.tsx` | Sessão, troca de senha obrigatória e permissão (UX; o backend responde 403) |
+| Tabela | `components/data/DataTable.tsx` | Paginação no servidor, skeleton, vazio, erro com nova tentativa, opacidade ao recarregar |
+| Filtros | `components/data/SearchInput.tsx`, `hooks/use-debounced-value.ts` | Busca com atraso; filtros e página na URL (recarregar/compartilhar mantém a visão) |
+| Formulários | `components/form/FormField.tsx`, `field-a11y.ts`, `lib/form-errors.ts` | Rótulo, ajuda, erro ligado por `aria-describedby`; erros 400 do backend aplicados nos campos |
+| Confirmação | `components/feedback/ConfirmDialog.tsx` | Ações sensíveis; fica aberto durante a execução e mostra o erro do servidor |
+| Estados | `components/feedback/States.tsx` | Loader, vazio, erro, acesso negado |
+| Página | `components/page/PageHeader.tsx` | Título, descrição e ações |
+
+Regras: páginas de módulo carregadas sob demanda (`lazy` no router); formulários de edição carregam o detalhe com
+`refetchOnWindowFocus: false` e enviam `version` — em 409 o formulário recarrega os dados e avisa o usuário.
+Senhas temporárias ficam só no estado do diálogo que as exibe (nunca no cache de consultas).
+
 ## 7. Observabilidade e operação
 
 - Logs estruturados JSON para stdout (coletados pelo Docker); `CorrelationId` por requisição; sem senhas, tokens,
@@ -159,3 +178,5 @@ Os testes rodam no **Microsoft.Testing.Platform** (`global.json`), exigido pelo 
 | 2026-12-05 | Colunas geradas VIRTUAL para unicidade condicional | Triggers; STORED via SQL bruto em migration (o provedor ignora `stored`) |
 | 2026-12-05 | Testes em Microsoft.Testing.Platform + xUnit v3; MySQL real (variável ou Testcontainers) | VSTest (não suportado pelo SDK 10); banco em memória |
 | 2026-12-05 | Configuração do MySQL por argumentos de linha de comando no Compose | `.cnf` montado (ignorado pelo MySQL quando o arquivo é gravável por todos, caso do Windows) |
+| 2026-12-05 | Filtros e paginação de listas na URL | Estado local (perdido ao recarregar, não compartilhável) |
+| 2026-12-05 | Alteração de permissões de perfil vale na próxima renovação do access token (≤ 15 min) | Revalidar permissões no banco a cada requisição (custo; o `SessionValidator` já cobre usuário inativo e sessão revogada) |

@@ -10,7 +10,7 @@ Gestão imobiliária **single-company** (sem multi-tenancy/SaaS), servidor local
 
 ## Fase atual
 
-**Fase 2 concluída (fundação: auth, usuários, perfis/permissões, auditoria, Docker/Nginx).** Próxima: Fase 3 — Design system (layout com sidebar, tabela paginada, formulários, estados) com a página de usuários como CRUD real.
+**Fase 3 concluída (design system + telas de usuários e perfis de acesso).** Próxima: Fase 4 — Gestão imobiliária (imóveis, galeria, ofertas, proprietários, clientes).
 Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` §7.
 
 ## Arquitetura (resumo)
@@ -53,6 +53,9 @@ Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` 
 - Dados do servidor sempre via TanStack Query + API real — **proibido** dado estático simulando operação.
 - Toda página: estados de carregamento, vazio, erro e sucesso. Todo botão executa ação real.
 - Identidade: base clara, azul-marinho institucional, cinzas neutros, verde (positivo), vermelho (alerta/atraso), sidebar + cabeçalho, ícones Lucide.
+- Reutilizar o design system (`docs/architecture.md` §6): `DataTable`, `PageHeader`, `FormField`, `ConfirmDialog`, estados de `States.tsx`.
+- Novo módulo = item em `app/navigation.ts` (com permissão) + rota `lazy` com `RequirePermission`. Nunca adicionar item de menu sem tela funcional.
+- Feature no frontend: `features/<x>/{schemas,api,hooks}.ts` (Zod espelhando os DTOs) + páginas em `pages/<x>/`.
 
 ## Comandos
 

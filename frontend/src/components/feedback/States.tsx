@@ -1,5 +1,6 @@
-import { AlertCircle, Inbox, Loader2, RotateCw } from 'lucide-react'
+import { AlertCircle, Inbox, Loader2, RotateCw, ShieldX } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { errorMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
@@ -46,6 +47,19 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
           <RotateCw /> Tentar novamente
         </Button>
       )}
+    </div>
+  )
+}
+
+export function ForbiddenState() {
+  return (
+    <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-lg border px-6 py-10 text-center">
+      <ShieldX className="size-8 text-muted-foreground/70" />
+      <p className="font-medium">Acesso não permitido</p>
+      <p className="text-sm text-muted-foreground">Seu perfil não tem permissão para esta área. Fale com um administrador se precisar de acesso.</p>
+      <Button variant="outline" size="sm" asChild>
+        <Link to="/">Voltar ao início</Link>
+      </Button>
     </div>
   )
 }
