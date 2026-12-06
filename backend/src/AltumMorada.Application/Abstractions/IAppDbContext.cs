@@ -3,6 +3,7 @@ using AltumMorada.Domain.Commercial;
 using AltumMorada.Domain.Common;
 using AltumMorada.Domain.Owners;
 using AltumMorada.Domain.Properties;
+using AltumMorada.Domain.Rentals;
 using AltumMorada.Domain.Security;
 using AltumMorada.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -46,6 +47,22 @@ public interface IAppDbContext
     DbSet<Proposal> Proposals { get; }
     DbSet<ProposalEvent> ProposalEvents { get; }
     DbSet<PropertyVisit> PropertyVisits { get; }
+
+    DbSet<AdjustmentIndex> AdjustmentIndexes { get; }
+    DbSet<RentalContract> RentalContracts { get; }
+    DbSet<RentalContractParty> RentalContractParties { get; }
+    DbSet<RentalGuarantee> RentalGuarantees { get; }
+    DbSet<RentalCharge> RentalCharges { get; }
+    DbSet<RentalChargeItem> RentalChargeItems { get; }
+    DbSet<RentalPayment> RentalPayments { get; }
+    DbSet<RentalPaymentAllocation> RentalPaymentAllocations { get; }
+    DbSet<RentalAdjustment> RentalAdjustments { get; }
+    DbSet<OwnerTransfer> OwnerTransfers { get; }
+    DbSet<OwnerTransferItem> OwnerTransferItems { get; }
+    DbSet<OwnerTransferDeduction> OwnerTransferDeductions { get; }
+    DbSet<RentalOccurrence> RentalOccurrences { get; }
+    DbSet<MaintenanceRequest> MaintenanceRequests { get; }
+    DbSet<MaintenanceRequestEvent> MaintenanceRequestEvents { get; }
 
     DatabaseFacade Database { get; }
 

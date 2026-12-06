@@ -4,6 +4,7 @@ using AltumMorada.Domain.Commercial;
 using AltumMorada.Domain.Common;
 using AltumMorada.Domain.Owners;
 using AltumMorada.Domain.Properties;
+using AltumMorada.Domain.Rentals;
 using AltumMorada.Domain.Security;
 using AltumMorada.Domain.Settings;
 using AltumMorada.Infrastructure.Persistence.Conventions;
@@ -44,6 +45,22 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Proposal> Proposals => Set<Proposal>();
     public DbSet<ProposalEvent> ProposalEvents => Set<ProposalEvent>();
     public DbSet<PropertyVisit> PropertyVisits => Set<PropertyVisit>();
+
+    public DbSet<AdjustmentIndex> AdjustmentIndexes => Set<AdjustmentIndex>();
+    public DbSet<RentalContract> RentalContracts => Set<RentalContract>();
+    public DbSet<RentalContractParty> RentalContractParties => Set<RentalContractParty>();
+    public DbSet<RentalGuarantee> RentalGuarantees => Set<RentalGuarantee>();
+    public DbSet<RentalCharge> RentalCharges => Set<RentalCharge>();
+    public DbSet<RentalChargeItem> RentalChargeItems => Set<RentalChargeItem>();
+    public DbSet<RentalPayment> RentalPayments => Set<RentalPayment>();
+    public DbSet<RentalPaymentAllocation> RentalPaymentAllocations => Set<RentalPaymentAllocation>();
+    public DbSet<RentalAdjustment> RentalAdjustments => Set<RentalAdjustment>();
+    public DbSet<OwnerTransfer> OwnerTransfers => Set<OwnerTransfer>();
+    public DbSet<OwnerTransferItem> OwnerTransferItems => Set<OwnerTransferItem>();
+    public DbSet<OwnerTransferDeduction> OwnerTransferDeductions => Set<OwnerTransferDeduction>();
+    public DbSet<RentalOccurrence> RentalOccurrences => Set<RentalOccurrence>();
+    public DbSet<MaintenanceRequest> MaintenanceRequests => Set<MaintenanceRequest>();
+    public DbSet<MaintenanceRequestEvent> MaintenanceRequestEvents => Set<MaintenanceRequestEvent>();
 
     public void ClearChangeTracker() => ChangeTracker.Clear();
 

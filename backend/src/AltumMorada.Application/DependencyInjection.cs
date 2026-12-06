@@ -4,6 +4,7 @@ using AltumMorada.Application.Commercial;
 using AltumMorada.Application.Common;
 using AltumMorada.Application.Owners;
 using AltumMorada.Application.Properties;
+using AltumMorada.Application.Rentals;
 using AltumMorada.Application.Roles;
 using AltumMorada.Application.Users;
 using FluentValidation;
@@ -32,6 +33,12 @@ public static class DependencyInjection
         services.AddScoped<LeadService>();
         services.AddScoped<VisitService>();
         services.AddScoped<NegotiationService>();
+        services.AddScoped<ContractService>();
+        services.AddScoped<OccurrenceService>();
+        services.AddScoped<ChargeService>();
+        services.AddScoped<AdjustmentService>();
+        services.AddScoped<TransferService>();
+        services.AddScoped<MaintenanceService>();
         return services;
     }
 }

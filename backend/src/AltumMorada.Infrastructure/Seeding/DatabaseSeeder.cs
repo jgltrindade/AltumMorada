@@ -2,6 +2,7 @@ using System.Text.Json;
 using AltumMorada.Application.Abstractions;
 using AltumMorada.Application.Common;
 using AltumMorada.Domain.Properties;
+using AltumMorada.Domain.Rentals;
 using AltumMorada.Domain.Security;
 using AltumMorada.Domain.Settings;
 using AltumMorada.Infrastructure.Persistence;
@@ -26,6 +27,7 @@ public sealed class DatabaseSeeder(AppDbContext db, IPasswordHasher hasher, Time
         await SeedSettingsAsync(options, now, ct);
         await SeedFeaturesAsync(ct);
         await SeedSequencesAsync(ct);
+        await SeedAdjustmentIndexesAsync(ct);
         await db.SaveChangesAsync(ct);
 
         await SeedAdminAsync(options, now, ct);
@@ -54,6 +56,22 @@ public sealed class DatabaseSeeder(AppDbContext db, IPasswordHasher hasher, Time
         var existing = (await db.Features.Select(f => f.Name).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, category) in catalog.Where(c => !existing.Contains(c.Name)))
             db.Features.Add(new Feature(name, category));
+    }
+
+    /// <summary>Índices de reajuste (somente cadastro; percentuais são informados manualmente com fonte — D10).</summary>
+    private async Task SeedAdjustmentIndexesAsync(CancellationToken ct)
+    {
+        (string Code, string Name, string Description)[] catalog =
+        [
+            ("IPCA", "IPCA", "Índice Nacional de Preços ao Consumidor Amplo (IBGE)"),
+            ("IGPM", "IGP-M", "Índice Geral de Preços do Mercado (FGV)"),
+            ("INPC", "INPC", "Índice Nacional de Preços ao Consumidor (IBGE)"),
+            ("IVAR", "IVAR", "Índice de Variação de Aluguéis Residenciais (FGV)"),
+            ("FIXO", "Percentual fixo", "Percentual fixo pactuado em contrato"),
+        ];
+        var existing = (await db.AdjustmentIndexes.Select(i => i.Code).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (code, name, description) in catalog.Where(c => !existing.Contains(c.Code)))
+            db.AdjustmentIndexes.Add(new AdjustmentIndex(code, name, description));
     }
 
     private async Task SeedSequencesAsync(CancellationToken ct)

@@ -3,6 +3,7 @@ using AltumMorada.Domain.Clients;
 using AltumMorada.Domain.Commercial;
 using AltumMorada.Domain.Owners;
 using AltumMorada.Domain.Properties;
+using AltumMorada.Domain.Rentals;
 using AltumMorada.Domain.Security;
 
 namespace AltumMorada.Application.Common;
@@ -49,6 +50,20 @@ public sealed class DataScope(ICurrentUser currentUser, IAppDbContext db)
     public IQueryable<Negotiation> Negotiations(IQueryable<Negotiation> q) => All ? q : q.Where(n => n.BrokerId == UserId);
 
     public IQueryable<PropertyVisit> Visits(IQueryable<PropertyVisit> q) => All ? q : q.Where(v => v.BrokerId == UserId);
+
+    /// <summary>Contratos de locação: sem <c>records.all</c>, apenas aqueles em que o usuário é o corretor responsável.</summary>
+    public IQueryable<RentalContract> Contracts(IQueryable<RentalContract> q) => All ? q : q.Where(c => c.BrokerId == UserId);
+
+    /// <summary>Manutenções: sem <c>records.all</c>, as dos contratos do corretor ou dos imóveis atribuídos a ele.</summary>
+    public IQueryable<MaintenanceRequest> Maintenance(IQueryable<MaintenanceRequest> q)
+    {
+        if (All) return q;
+        var me = UserId;
+        var contracts = db.RentalContracts;
+        var properties = Properties(db.Properties);
+        return q.Where(m => (m.ContractId != null && contracts.Any(c => c.Id == m.ContractId && c.BrokerId == me))
+                            || properties.Any(p => p.Id == m.PropertyId));
+    }
 
     /// <summary>Usuário com escopo restrito vê documento mascarado e nunca dados bancários.</summary>
     public bool SeesFullOwnerData => All;

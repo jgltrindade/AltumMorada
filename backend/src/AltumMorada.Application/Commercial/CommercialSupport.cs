@@ -69,6 +69,7 @@ internal static class CommercialAuditActions
     public const string ProposalCreated = "ProposalCreated";
     public const string ProposalStatusChanged = "ProposalStatusChanged";
     public const string SaleConverted = "SaleConverted";
+    public const string RentalConverted = "RentalConverted";
     public const string VisitScheduled = "VisitScheduled";
     public const string VisitRescheduled = "VisitRescheduled";
 }

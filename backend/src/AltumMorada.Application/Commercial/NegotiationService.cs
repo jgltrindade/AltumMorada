@@ -267,13 +267,40 @@ public sealed class NegotiationService(
         return await GetAsync(id, ct);
     }
 
+    /// <summary>
+    /// Conversão de locação, chamada na ativação do contrato (dentro da transação do chamador, com o imóvel já bloqueado):
+    /// negociação de origem → Ganha (exige proposta aceita), lead → Ganho e demais negociações em aberto das ofertas
+    /// encerradas → Perdida.
+    /// </summary>
+    internal async Task CloseForRentalAsync(long? negotiationId, IReadOnlyCollection<long> closedOfferIds, string contractCode, CancellationToken ct)
+    {
+        var now = clock.UtcNow();
+        if (negotiationId is { } nid)
+        {
+            var n = await LockAndLoadAsync(nid, ct, scoped: false);
+            if (n.Type != NegotiationType.Locacao)
+                throw new BusinessRuleException("contracts.negotiation_type", "A negociação de origem não é de locação.");
+            var accepted = n.Win(now);
+            await AdvanceLeadAsync(n, LeadStage.Ganho, $"contrato de locação {contractCode} ativado", now, ct);
+            audit.Log(CommercialAuditActions.RentalConverted, nameof(Negotiation), n.Id.ToString(),
+                $"Negociação {n.Code} convertida no contrato de locação {contractCode}: {accepted.Amount:N2}",
+                new { proposal = accepted.Id, accepted.Amount, contract = contractCode });
+        }
+        if (closedOfferIds.Count == 0) return;
+        var exceptId = negotiationId ?? 0;
+        var others = await db.Negotiations.Include(x => x.Proposals)
+            .Where(x => x.Id != exceptId && closedOfferIds.Contains(x.OfferId) && OpenStatuses.Contains(x.Status)).ToListAsync(ct);
+        foreach (var other in others)
+            other.LoseBecauseOfferClosed($"Imóvel alugado no contrato {contractCode}.", now, scope.UserIdOrNull);
+    }
+
     // ---------------- auxiliares ----------------
 
     /// <summary>Bloqueia a linha da negociação (FOR UPDATE) e a carrega com as propostas. Exige transação.</summary>
-    private async Task<Negotiation> LockAndLoadAsync(long id, CancellationToken ct)
+    private async Task<Negotiation> LockAndLoadAsync(long id, CancellationToken ct, bool scoped = true)
     {
         await db.Database.ExecuteSqlAsync($"SELECT Id FROM Negotiations WHERE Id = {id} FOR UPDATE", ct);
-        return await scope.Negotiations(db.Negotiations).Include(x => x.Proposals).SingleOrDefaultAsync(x => x.Id == id, ct)
+        return await (scoped ? scope.Negotiations(db.Negotiations) : db.Negotiations).Include(x => x.Proposals).SingleOrDefaultAsync(x => x.Id == id, ct)
                ?? throw new NotFoundException("Negociação", id);
     }
 

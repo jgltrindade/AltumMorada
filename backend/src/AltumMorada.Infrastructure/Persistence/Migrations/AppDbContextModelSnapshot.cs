@@ -1464,6 +1464,1073 @@ namespace AltumMorada.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.AdjustmentIndex", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AdjustmentIndexes_Code");
+
+                    b.ToTable("AdjustmentIndexes", (string)null);
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.MaintenanceRequest", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ChargeTo")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("ContractId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("CostAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<long>("PropertyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RequestedByType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("RequesterName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<long?>("ResponsibleUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_MaintenanceRequests_Code");
+
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("ResponsibleUserId");
+
+                    b.HasIndex("PropertyId", "Status")
+                        .HasDatabaseName("IX_MaintenanceRequests_PropertyId_Status");
+
+                    b.HasIndex("Status", "Priority")
+                        .HasDatabaseName("IX_MaintenanceRequests_Status_Priority");
+
+                    b.ToTable("MaintenanceRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MaintenanceRequests_Cost", "`CostAmount` is null or `CostAmount` >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.MaintenanceRequestEvent", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FromStatus")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<long>("RequestId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ToStatus")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("RequestId", "CreatedAt")
+                        .HasDatabaseName("IX_MaintenanceRequestEvents_RequestId_CreatedAt");
+
+                    b.ToTable("MaintenanceRequestEvents", (string)null);
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.OwnerTransfer", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("AdminFeeAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("ApprovedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("BeneficiarySnapshot")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("DeductionsAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("GrossAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("NetAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("OwnerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("date");
+
+                    b.Property<string>("PaymentReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime>("PeriodEnd")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("PeriodStart")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedById");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_OwnerTransfers_Code");
+
+                    b.HasIndex("ContractId", "Status")
+                        .HasDatabaseName("IX_OwnerTransfers_ContractId_Status");
+
+                    b.HasIndex("OwnerId", "Status")
+                        .HasDatabaseName("IX_OwnerTransfers_OwnerId_Status");
+
+                    b.ToTable("OwnerTransfers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OwnerTransfers_Amounts", "`GrossAmount` >= 0 and `AdminFeeAmount` >= 0 and `DeductionsAmount` >= 0 and `NetAmount` >= 0 and `NetAmount` = `GrossAmount` - `AdminFeeAmount` - `DeductionsAmount`");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.OwnerTransferDeduction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("AuthorizedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long>("AuthorizedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<long?>("MaintenanceRequestId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TransferId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorizedById");
+
+                    b.HasIndex("MaintenanceRequestId");
+
+                    b.HasIndex("TransferId");
+
+                    b.ToTable("OwnerTransferDeductions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OwnerTransferDeductions_Amount", "`Amount` > 0");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.OwnerTransferItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ActiveKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasComputedColumnSql("(case when `Released` = 0 then `AllocationId` end)", false);
+
+                    b.Property<decimal>("AdminFeeAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("AllocationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("GrossAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("OwnerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Released")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal>("SharePercent")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("decimal(7,4)");
+
+                    b.Property<long>("TransferId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AllocationId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("TransferId");
+
+                    b.HasIndex("ActiveKey", "OwnerId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_OwnerTransferItems_ActiveKey_OwnerId");
+
+                    b.ToTable("OwnerTransferItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OwnerTransferItems_Amounts", "`GrossAmount` >= 0 and `AdminFeeAmount` >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalAdjustment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("AdjustmentIndexId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("AppliedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("ApprovedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("BaseDate")
+                        .HasColumnType("date");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("DecidedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("EffectiveCompetence")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("NewRent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long?>("PendingKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bigint")
+                        .HasComputedColumnSql("(case when `Status` in ('Proposto', 'Aprovado') then `ContractId` end)", false);
+
+                    b.Property<decimal>("Percent")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal>("PreviousRent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("ProposedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long>("ProposedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ReferencePeriod")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdjustmentIndexId");
+
+                    b.HasIndex("ApprovedById");
+
+                    b.HasIndex("DecidedById");
+
+                    b.HasIndex("PendingKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RentalAdjustments_PendingKey");
+
+                    b.HasIndex("ProposedById");
+
+                    b.HasIndex("ContractId", "ProposedAt")
+                        .HasDatabaseName("IX_RentalAdjustments_ContractId_ProposedAt");
+
+                    b.ToTable("RentalAdjustments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalAdjustments_Approver", "`ApprovedById` is null or `ApprovedById` <> `ProposedById`");
+
+                            t.HasCheckConstraint("CK_RentalAdjustments_Rents", "`PreviousRent` > 0 and `NewRent` > 0");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalCharge", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ActiveKey")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("date")
+                        .HasComputedColumnSql("(case when `Status` <> 'Cancelada' then `Competence` end)", false);
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CancelledById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("Competence")
+                        .HasColumnType("date");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("GenerationBatchId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)");
+
+                    b.Property<DateTime?>("InterestAccruedUntil")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal>("PaidAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CancelledById");
+
+                    b.HasIndex("Competence", "Status")
+                        .HasDatabaseName("IX_RentalCharges_Competence_Status");
+
+                    b.HasIndex("ContractId", "ActiveKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RentalCharges_ContractId_ActiveKey");
+
+                    b.HasIndex("Status", "DueDate")
+                        .HasDatabaseName("IX_RentalCharges_Status_DueDate");
+
+                    b.ToTable("RentalCharges", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalCharges_Amounts", "`TotalAmount` > 0 and `PaidAmount` >= 0 and `PaidAmount` <= `TotalAmount`");
+
+                            t.HasCheckConstraint("CK_RentalCharges_Competence", "day(`Competence`) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalChargeItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("AdminFeeApplies")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Beneficiary")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<long>("ChargeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ChargeId", "SortOrder")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RentalChargeItems_ChargeId_SortOrder");
+
+                    b.ToTable("RentalChargeItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalChargeItems_Amount", "`Amount` <> 0");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalContract", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ActivatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long>("AdjustmentIndexId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("AdjustmentPeriodMonths")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("AdminFeePercent")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<long>("BrokerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<decimal?>("CondoAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("CurrentRent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("DueDay")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("InitialRent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("InterestPercentMonthly")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("IptuMonthlyAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LateFeePercent")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<long?>("NegotiationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("NextAdjustmentDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<long?>("OfferId")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("ProRata")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<long>("PropertyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("SignedAt")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<bool>("TenantPaysCondo")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("TenantPaysIptu")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime?>("TerminatedAt")
+                        .HasColumnType("date");
+
+                    b.Property<string>("TerminationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdjustmentIndexId");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RentalContracts_Code");
+
+                    b.HasIndex("NegotiationId");
+
+                    b.HasIndex("OfferId");
+
+                    b.HasIndex("BrokerId", "Status")
+                        .HasDatabaseName("IX_RentalContracts_BrokerId_Status");
+
+                    b.HasIndex("PropertyId", "Status")
+                        .HasDatabaseName("IX_RentalContracts_PropertyId_Status");
+
+                    b.HasIndex("Status", "NextAdjustmentDate")
+                        .HasDatabaseName("IX_RentalContracts_Status_NextAdjustmentDate");
+
+                    b.ToTable("RentalContracts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalContracts_DueDay", "`DueDay` between 1 and 28");
+
+                            t.HasCheckConstraint("CK_RentalContracts_Extras", "(`CondoAmount` is null or `CondoAmount` >= 0) and (`IptuMonthlyAmount` is null or `IptuMonthlyAmount` >= 0)");
+
+                            t.HasCheckConstraint("CK_RentalContracts_Percents", "`LateFeePercent` between 0 and 100 and `InterestPercentMonthly` between 0 and 100 and `AdminFeePercent` between 0 and 100");
+
+                            t.HasCheckConstraint("CK_RentalContracts_Period", "`EndDate` > `StartDate`");
+
+                            t.HasCheckConstraint("CK_RentalContracts_Rent", "`InitialRent` > 0 and `CurrentRent` > 0");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalContractParty", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ClientId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<long?>("OwnerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<decimal?>("SharePercent")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("decimal(7,4)");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("ContractId", "EndDate")
+                        .HasDatabaseName("IX_RentalContractParties_ContractId_EndDate");
+
+                    b.ToTable("RentalContractParties", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalContractParties_Period", "`EndDate` is null or `EndDate` >= `StartDate`");
+
+                            t.HasCheckConstraint("CK_RentalContractParties_Subject", "(`Role` = 'Locador' and `OwnerId` is not null and `ClientId` is null and `SharePercent` > 0 and `SharePercent` <= 100) or (`Role` <> 'Locador' and `ClientId` is not null and `OwnerId` is null and `SharePercent` is null)");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalGuarantee", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("GuarantorClientId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Insurer")
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("PolicyNumber")
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("ValidTo")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContractId");
+
+                    b.HasIndex("GuarantorClientId");
+
+                    b.HasIndex("Status", "ValidTo")
+                        .HasDatabaseName("IX_RentalGuarantees_Status_ValidTo");
+
+                    b.ToTable("RentalGuarantees", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalGuarantees_Amount", "`Amount` is null or `Amount` > 0");
+
+                            t.HasCheckConstraint("CK_RentalGuarantees_Period", "`ValidTo` is null or `ValidTo` >= `ValidFrom`");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalOccurrence", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ContractId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<DateTime>("OccurredOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Resolution")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<long?>("ResponsibleUserId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("UpdatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResponsibleUserId");
+
+                    b.HasIndex("ContractId", "OccurredOn")
+                        .HasDatabaseName("IX_RentalOccurrences_ContractId_OccurredOn");
+
+                    b.ToTable("RentalOccurrences", (string)null);
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalPayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("ChargeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<long?>("CreatedById")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<bool>("LateChargesWaived")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateTime>("PaymentDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("ReversalReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<long?>("ReversesPaymentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("WaiverReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChargeId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RentalPayments_IdempotencyKey");
+
+                    b.HasIndex("PaymentDate")
+                        .HasDatabaseName("IX_RentalPayments_PaymentDate");
+
+                    b.HasIndex("ReversesPaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RentalPayments_ReversesPaymentId");
+
+                    b.ToTable("RentalPayments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalPayments_Amount", "`Amount` > 0");
+
+                            t.HasCheckConstraint("CK_RentalPayments_Kind", "(`Kind` = 'Pagamento' and `ReversesPaymentId` is null) or (`Kind` = 'Estorno' and `ReversesPaymentId` is not null)");
+                        });
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalPaymentAllocation", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<long>("ChargeItemId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PaymentId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChargeItemId");
+
+                    b.HasIndex("PaymentId", "ChargeItemId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RentalPaymentAllocations_PaymentId_ChargeItemId");
+
+                    b.ToTable("RentalPaymentAllocations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RentalPaymentAllocations_Amount", "`Amount` <> 0");
+                        });
+                });
+
             modelBuilder.Entity("AltumMorada.Domain.Security.Permission", b =>
                 {
                     b.Property<long>("Id")
@@ -1992,6 +3059,273 @@ namespace AltumMorada.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.MaintenanceRequest", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalContract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("ResponsibleUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.MaintenanceRequestEvent", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Rentals.MaintenanceRequest", null)
+                        .WithMany("Events")
+                        .HasForeignKey("RequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.OwnerTransfer", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalContract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Owners.Owner", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.OwnerTransferDeduction", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorizedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Rentals.MaintenanceRequest", null)
+                        .WithMany()
+                        .HasForeignKey("MaintenanceRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Rentals.OwnerTransfer", null)
+                        .WithMany("Deductions")
+                        .HasForeignKey("TransferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.OwnerTransferItem", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalPaymentAllocation", null)
+                        .WithMany()
+                        .HasForeignKey("AllocationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Owners.Owner", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Rentals.OwnerTransfer", null)
+                        .WithMany("Items")
+                        .HasForeignKey("TransferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalAdjustment", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Rentals.AdjustmentIndex", null)
+                        .WithMany()
+                        .HasForeignKey("AdjustmentIndexId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalContract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("ProposedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalCharge", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalContract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalChargeItem", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalCharge", null)
+                        .WithMany("Items")
+                        .HasForeignKey("ChargeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalContract", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Rentals.AdjustmentIndex", null)
+                        .WithMany()
+                        .HasForeignKey("AdjustmentIndexId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("BrokerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Commercial.Negotiation", null)
+                        .WithMany()
+                        .HasForeignKey("NegotiationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Properties.PropertyOffer", null)
+                        .WithMany()
+                        .HasForeignKey("OfferId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Properties.Property", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalContractParty", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Clients.Client", null)
+                        .WithMany()
+                        .HasForeignKey("ClientId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalContract", null)
+                        .WithMany("Parties")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Owners.Owner", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalGuarantee", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalContract", null)
+                        .WithMany("Guarantees")
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Clients.Client", null)
+                        .WithMany()
+                        .HasForeignKey("GuarantorClientId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalOccurrence", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalContract", null)
+                        .WithMany()
+                        .HasForeignKey("ContractId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("ResponsibleUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalPayment", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalCharge", null)
+                        .WithMany("Payments")
+                        .HasForeignKey("ChargeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Security.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalPayment", null)
+                        .WithMany()
+                        .HasForeignKey("ReversesPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalPaymentAllocation", b =>
+                {
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalChargeItem", "ChargeItem")
+                        .WithMany()
+                        .HasForeignKey("ChargeItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AltumMorada.Domain.Rentals.RentalPayment", null)
+                        .WithMany("Allocations")
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ChargeItem");
+                });
+
             modelBuilder.Entity("AltumMorada.Domain.Security.RefreshToken", b =>
                 {
                     b.HasOne("AltumMorada.Domain.Security.RefreshToken", null)
@@ -2072,6 +3406,37 @@ namespace AltumMorada.Infrastructure.Persistence.Migrations
                     b.Navigation("Offers");
 
                     b.Navigation("Owners");
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.MaintenanceRequest", b =>
+                {
+                    b.Navigation("Events");
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.OwnerTransfer", b =>
+                {
+                    b.Navigation("Deductions");
+
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalCharge", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalContract", b =>
+                {
+                    b.Navigation("Guarantees");
+
+                    b.Navigation("Parties");
+                });
+
+            modelBuilder.Entity("AltumMorada.Domain.Rentals.RentalPayment", b =>
+                {
+                    b.Navigation("Allocations");
                 });
 
             modelBuilder.Entity("AltumMorada.Domain.Security.Role", b =>
