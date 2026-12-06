@@ -183,17 +183,21 @@ Version, auditoria`. Cliente, imóvel e corretor vêm da negociação. Coluna ge
 
 ### 3.6 Locação
 
+> Criadas na migration `20261206130410_Rentals` (Fase 6). Relações para usuários com `Restrict`; enums como texto.
+
 **AdjustmentIndexes** `Id, Code (UX: IPCA, IGPM, INPC, IVAR, FIXO…), Name, Description, IsActive`. Sem valores — percentuais
 são informados em cada reajuste.
 
 **RentalContracts** `Id, Code (UX, ex. CT-2026-0001), PropertyId FK, OfferId FK NULL, NegotiationId FK NULL, BrokerId FK,
 StartDate, EndDate, InitialRent, CurrentRent, DueDay TINYINT (1–28, CK), AdjustmentIndexId FK, AdjustmentPeriodMonths
-(CK > 0), NextAdjustmentDate, LateFeePercent, InterestPercentMonthly, AdminFeePercent, FirstMonthProRata BOOL,
+(1–120), NextAdjustmentDate, LateFeePercent, InterestPercentMonthly, AdminFeePercent, ProRata BOOL,
 TenantPaysCondo BOOL, TenantPaysIptu BOOL, CondoAmount NULL, IptuMonthlyAmount NULL, Status (EmElaboracao,
 AguardandoAssinatura, Ativo, Suspenso, Encerrado, Rescindido), SignedAt, ActivatedAt, TerminatedAt, TerminationReason,
 Notes, Version, auditoria`.
-CK `EndDate > StartDate`, `InitialRent > 0`. IX `(PropertyId, Status)`, IX `(Status, EndDate)`.
-**Sobreposição**: ao ativar/agendar, bloquear o imóvel (`SELECT … FROM Properties WHERE Id=? FOR UPDATE`) e recusar se houver
+CK `EndDate > StartDate`, `DueDay` 1–28, `InitialRent > 0 AND CurrentRent > 0`, percentuais 0–100, condomínio/IPTU ≥ 0.
+IX `(PropertyId, Status)`, IX `(BrokerId, Status)`, IX `(Status, NextAdjustmentDate)` (lista de reajustes pendentes).
+Geração de cobranças, estornos, reajustes, cálculo de repasses e deduções de manutenção serializam por `FOR UPDATE` na
+linha do contrato (sempre o primeiro bloqueio da transação); pagamentos e itens avulsos, pela linha da cobrança. **Sobreposição**: ao ativar/agendar, bloquear o imóvel (`SELECT … FROM Properties WHERE Id=? FOR UPDATE`) e recusar se houver
 contrato `AguardandoAssinatura/Ativo/Suspenso` do mesmo imóvel com período interceptando.
 
 **RentalContractParties** `Id, ContractId FK, Role (Locador, Locatario, Fiador, Procurador), ClientId FK NULL,
@@ -206,58 +210,63 @@ Amount NULL, GuarantorClientId FK NULL, Insurer, PolicyNumber, ValidFrom, ValidT
 Devolvida, Executada, Cancelada), Notes, auditoria`.
 
 **RentalOccurrences** `Id, ContractId FK, Type (Notificacao, Reclamacao, Vistoria, Acordo, Outro), Description,
-OccurredOn, Status, ResponsibleUserId, auditoria`.
+OccurredOn, Status (Aberta, Resolvida, Cancelada), ResponsibleUserId, Resolution, auditoria`. IX `(ContractId, OccurredOn)`.
 
 **MaintenanceRequests** `Id, Code (UX), ContractId FK NULL, PropertyId FK, RequestedByType (Locatario, Proprietario,
-Imobiliaria), RequesterName, Description, Priority (Baixa, Media, Alta, Urgente), ResponsibleUserId FK NULL,
+Imobiliaria), RequesterName, Title, Description, Priority (Baixa, Media, Alta, Urgente), ResponsibleUserId FK NULL,
 Status (Aberta, EmAnalise, Aprovada, EmExecucao, Concluida, Cancelada), CostAmount NULL, ChargeTo (Proprietario,
-Locatario, Imobiliaria) NULL, Version, auditoria`.
+Locatario, Imobiliaria) NULL, CompletedAt, Version, auditoria`. Código `MN-NNNNNN`. CK `CostAmount >= 0`.
+IX `(Status, Priority)`, IX `(PropertyId, Status)`.
 `MaintenanceRequestEvents` `Id, RequestId FK, FromStatus, ToStatus, Comment, CreatedAt, CreatedById` (histórico).
 
 ### 3.7 Financeiro
 
 **RentalCharges** — obrigação de uma competência.
 `Id, ContractId FK, Competence DATE, DueDate DATE, Status (Pendente, ParcialmentePaga, Paga, Cancelada),
-TotalAmount DECIMAL(18,2), PaidAmount DECIMAL(18,2), IssuedAt, GenerationBatchId, CancelledAt, CancelledById,
+TotalAmount DECIMAL(18,2), PaidAmount DECIMAL(18,2), IssuedAt, GenerationBatchId, InterestAccruedUntil DATE NULL (até onde
+os juros já foram cobrados), CancelledAt, CancelledById,
 CancelReason, Version, auditoria`.
 Coluna gerada `ActiveKey = IF(Status <> 'Cancelada', Competence, NULL)` + **UX (ContractId, ActiveKey)** → impede
 duplicidade de contrato+competência (cobrança cancelada pode ser reemitida).
 "Vencida" **não** é persistido: é derivado (`Status IN (Pendente, ParcialmentePaga) AND DueDate < hoje(America/Sao_Paulo)`)
 para não depender de job. `TotalAmount` e `PaidAmount` são desnormalizações mantidas na mesma transação que itens e
-pagamentos (para dashboard e relatórios eficientes); CK `PaidAmount >= 0 AND PaidAmount <= TotalAmount`.
-IX `(Status, DueDate)`, IX `(ContractId, Competence)`.
+pagamentos (para dashboard e relatórios eficientes); CK `TotalAmount > 0 AND PaidAmount >= 0 AND PaidAmount <= TotalAmount`,
+CK `DAY(Competence) = 1`. IX `(Status, DueDate)`, IX `(Competence, Status)`.
 
 **RentalChargeItems** `Id, ChargeId FK, Type (Aluguel, AluguelProRata, Condominio, Iptu, TaxaExtra, Desconto, Multa,
 Juros, Ajuste), Description, Amount DECIMAL(18,2) (desconto negativo), Beneficiary (Proprietario, Imobiliaria, Terceiro),
-AdminFeeApplies BOOL, SortOrder, CreatedAt, CreatedById`.
+AdminFeeApplies BOOL, SortOrder, CreatedAt, CreatedById`. UX `(ChargeId, SortOrder)`; CK `Amount <> 0`.
 
 **RentalPayments** — append-only.
 `Id, ChargeId FK, Kind (Pagamento, Estorno), PaymentDate DATE, Amount DECIMAL(18,2) (> 0), Method (Pix, Boleto,
 Transferencia, Dinheiro, Cheque, Cartao, Outro), Reference, Notes, ReversesPaymentId FK NULL (**UX** — no máximo um
-estorno por pagamento), ReversalReason, IdempotencyKey (UX), CreatedAt, CreatedById`.
+estorno por pagamento), ReversalReason, IdempotencyKey (UX), LateChargesWaived BOOL, WaiverReason, CreatedAt, CreatedById`.
+CK `Kind=Pagamento ⇔ ReversesPaymentId IS NULL`. IX `(PaymentDate)`.
 Nunca há `UPDATE`/`DELETE` em pagamentos efetivados.
 
 **RentalPaymentAllocations** `Id, PaymentId FK, ChargeItemId FK, Amount DECIMAL(18,2)` (negativo para estornos, espelhando
-a alocação original). Soma por item ≤ valor do item.
+a alocação original). Soma por item ≤ valor do item. UX `(PaymentId, ChargeItemId)`; CK `Amount <> 0`.
 
 **RentalAdjustments** `Id, ContractId FK, AdjustmentIndexId FK, BaseDate, ReferencePeriod (texto, ex. "12 meses até 10/2026"),
 Percent DECIMAL(9,6), Source (texto obrigatório: fonte oficial e data da consulta), PreviousRent, NewRent,
 EffectiveCompetence DATE, Status (Proposto, Aprovado, Aplicado, Rejeitado, Cancelado), ProposedById, ProposedAt,
-ApprovedById, ApprovedAt, AppliedAt, RejectionReason, Version`.
-CK `ApprovedById <> ProposedById` (quando aprovado). Coluna gerada para no máximo um reajuste `Proposto/Aprovado` por contrato.
+ApprovedById, ApprovedAt, AppliedAt, DecidedById, RejectionReason, Version`.
+CK `ApprovedById <> ProposedById` (quando aprovado), CK `PreviousRent > 0 AND NewRent > 0`. Coluna gerada
+`PendingKey = IF(Status IN (Proposto, Aprovado), ContractId, NULL)` + **UX** → no máximo um reajuste pendente por contrato.
 
 **OwnerTransfers** — demonstrativo de repasse.
-`Id, Code (UX), OwnerId FK, ContractId FK NULL, PeriodStart, PeriodEnd, GrossAmount, AdminFeeAmount, DeductionsAmount,
+`Id, Code (UX, `RP-NNNNNN`), OwnerId FK, ContractId FK, PeriodStart, PeriodEnd, GrossAmount, AdminFeeAmount, DeductionsAmount,
 NetAmount, Status (Calculado, Aprovado, Pago, Cancelado), BeneficiarySnapshot (JSON mascarado: nome, banco, conta final),
 ApprovedById, ApprovedAt, PaidAt, PaymentReference, CancelledAt, CancelReason, Version, auditoria`.
-CK `NetAmount = GrossAmount - AdminFeeAmount - DeductionsAmount AND NetAmount >= 0`.
+CK `NetAmount = GrossAmount - AdminFeeAmount - DeductionsAmount`, todos ≥ 0. IX `(OwnerId, Status)`, IX `(ContractId, Status)`.
 
 **OwnerTransferItems** `Id, TransferId FK, AllocationId FK→RentalPaymentAllocations, OwnerId, SharePercent, GrossAmount,
-AdminFeeAmount`. Coluna gerada `ActiveKey` (NULL quando o repasse está cancelado) + **UX (AllocationId, OwnerId, ActiveKey)**
-→ um mesmo recebimento não é repassado duas vezes ao mesmo proprietário.
+AdminFeeAmount, Released BOOL` (marcado ao cancelar o repasse). Coluna gerada `ActiveKey = IF(Released = 0, AllocationId, NULL)`
++ **UX (ActiveKey, OwnerId)** → um mesmo recebimento não é repassado duas vezes ao mesmo proprietário.
 
 **OwnerTransferDeductions** `Id, TransferId FK, Type (Manutencao, Iptu, Condominio, Outro), Description, Amount,
-MaintenanceRequestId FK NULL, AuthorizedById, AuthorizedAt`.
+MaintenanceRequestId FK NULL, AuthorizedById, AuthorizedAt`. CK `Amount > 0`. Uma manutenção não é deduzida em dois repasses
+ativos (validado na Application sob o bloqueio do contrato).
 
 ### 3.8 Transversal
 
@@ -275,7 +284,8 @@ Somente inserção; sem endpoint de alteração.
 `presence.qrTtlMinutes` (5), `presence.publicBaseUrl`, `rentals.defaults` (multa, juros, taxa de administração),
 `uploads.limits`.
 
-**CodeSequences** `Name (PK, ex. "property", "contract:2026"), NextValue BIGINT` — incrementado com `FOR UPDATE`.
+**CodeSequences** `Name (PK: property, negotiation, contract, transfer, maintenance), NextValue BIGINT` (o contrato usa o ano
+da criação só no texto do código; a sequência não reinicia) — incrementado com `FOR UPDATE`.
 As sequências fixas (`Sequences.All`) são criadas pelo seed; o `CodeGenerator` bloqueia a linha antes de qualquer
 `INSERT` (inserir primeiro causava deadlock entre geradores concorrentes).
 
@@ -287,7 +297,10 @@ As sequências fixas (`Sequences.All`) são criadas pelo seed; o `CodeGenerator`
 | Lead distribuído pela roleta uma única vez | UX `LeadDistributionHistory.LeadId` |
 | Um estorno por pagamento | UX `RentalPayments.ReversesPaymentId` |
 | Pagamento não duplicado por reenvio | UX `RentalPayments.IdempotencyKey` |
-| Recebimento não repassado duas vezes | UX `(AllocationId, OwnerId, ActiveKey)` |
+| Recebimento não repassado duas vezes | UX `OwnerTransferItems (ActiveKey, OwnerId)` |
+| Um reajuste pendente por contrato | UX `RentalAdjustments.PendingKey` |
+| Competência sempre no dia 1 | CK `RentalCharges` |
+| Repasse: líquido = bruto − taxa − deduções ≥ 0 | CK `OwnerTransfers` |
 | Uma oferta em aberto por finalidade | UX `(PropertyId, OpenKey)` |
 | Uma foto principal por imóvel | Agregado `Property` sob `FOR UPDATE` no imóvel |
 | Documento único de proprietário/cliente (não excluídos) | UX `DocumentKey` |

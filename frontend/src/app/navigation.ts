@@ -1,4 +1,4 @@
-import { Building2, CalendarClock, Contact, Handshake, House, KeyRound, ShieldCheck, Shuffle, Target, Users, type LucideIcon } from 'lucide-react'
+import { Building2, CalendarClock, Contact, FileSignature, Handshake, House, KeyRound, Landmark, Receipt, ShieldCheck, Shuffle, Target, TrendingUp, Users, Wrench, type LucideIcon } from 'lucide-react'
 
 export interface NavItem {
   label: string
@@ -39,6 +39,21 @@ export const navigation: NavGroup[] = [
       { label: 'Negociações', to: '/negociacoes', icon: Handshake, permission: 'negotiations.read' },
       { label: 'Visitas', to: '/visitas', icon: CalendarClock, permission: 'visits.read' },
       { label: 'Roleta', to: '/roleta', icon: Shuffle, permission: 'leads.read' },
+    ],
+  },
+  {
+    label: 'Locações',
+    items: [
+      { label: 'Contratos', to: '/contratos', icon: FileSignature, permission: 'rentals.contracts.read' },
+      { label: 'Manutenções', to: '/manutencoes', icon: Wrench, permission: 'maintenance.read' },
+    ],
+  },
+  {
+    label: 'Financeiro',
+    items: [
+      { label: 'Cobranças', to: '/cobrancas', icon: Receipt, permission: 'rentals.contracts.read' },
+      { label: 'Reajustes', to: '/reajustes', icon: TrendingUp, permission: 'rentals.contracts.read' },
+      { label: 'Repasses', to: '/repasses', icon: Landmark, permission: 'transfers.calculate' },
     ],
   },
   {

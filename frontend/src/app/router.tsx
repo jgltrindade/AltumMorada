@@ -82,6 +82,37 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            element: <RequirePermission permission="rentals.contracts.read" />,
+            children: [
+              { path: '/contratos', lazy: () => import('@/pages/contracts/ContractsPage').then((m) => ({ Component: m.ContractsPage })) },
+              { path: '/contratos/:id', lazy: () => import('@/pages/contracts/ContractDetailPage').then((m) => ({ Component: m.ContractDetailPage })) },
+              { path: '/cobrancas', lazy: () => import('@/pages/charges/ChargesPage').then((m) => ({ Component: m.ChargesPage })) },
+              { path: '/cobrancas/:id', lazy: () => import('@/pages/charges/ChargeDetailPage').then((m) => ({ Component: m.ChargeDetailPage })) },
+              { path: '/reajustes', lazy: () => import('@/pages/adjustments/AdjustmentsPage').then((m) => ({ Component: m.AdjustmentsPage })) },
+            ],
+          },
+          {
+            element: <RequirePermission permission="rentals.contracts.write" />,
+            children: [
+              { path: '/contratos/novo', lazy: () => import('@/pages/contracts/ContractFormPage').then((m) => ({ Component: m.ContractFormPage })) },
+              { path: '/contratos/:id/editar', lazy: () => import('@/pages/contracts/ContractFormPage').then((m) => ({ Component: m.ContractFormPage })) },
+            ],
+          },
+          {
+            element: <RequirePermission permission="transfers.calculate" />,
+            children: [
+              { path: '/repasses', lazy: () => import('@/pages/transfers/TransfersPage').then((m) => ({ Component: m.TransfersPage })) },
+              { path: '/repasses/:id', lazy: () => import('@/pages/transfers/TransferDetailPage').then((m) => ({ Component: m.TransferDetailPage })) },
+            ],
+          },
+          {
+            element: <RequirePermission permission="maintenance.read" />,
+            children: [
+              { path: '/manutencoes', lazy: () => import('@/pages/maintenance/MaintenancePage').then((m) => ({ Component: m.MaintenancePage })) },
+              { path: '/manutencoes/:id', lazy: () => import('@/pages/maintenance/MaintenanceDetailPage').then((m) => ({ Component: m.MaintenanceDetailPage })) },
+            ],
+          },
+          {
             element: <RequirePermission permission="users.read" />,
             children: [{ path: '/usuarios', lazy: () => import('@/pages/users/UsersPage').then((m) => ({ Component: m.UsersPage })) }],
           },

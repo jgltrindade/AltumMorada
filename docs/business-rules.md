@@ -150,27 +150,45 @@ COMMIT;
 
 ## 6. Locações
 
+> Implementado na Fase 6 (2026-12-06). Os pontos marcados *(Fase 6)* detalham ou ajustam o desenho original.
+
 ### 6.1 Contratos
-- Código `CT-AAAA-NNNN`. Estados: `EmElaboracao` → `AguardandoAssinatura` → `Ativo` ↔ `Suspenso` → `Encerrado` | `Rescindido`.
+- Código `CT-AAAA-NNNN`: ano da criação + número de uma sequência única que **não** reinicia a cada ano *(Fase 6)*.
+  Estados: `EmElaboracao` → `AguardandoAssinatura` → `Ativo` ↔ `Suspenso` → `Encerrado` | `Rescindido`
+  (`AguardandoAssinatura` pode voltar a `EmElaboracao`).
 - Para sair de `EmElaboracao`: imóvel `Ativo`; ≥1 locador com participação somando 100%; ≥1 locatário; datas, valor,
   dia de vencimento (1–28), índice e periodicidade, multa, juros, taxa de administração e garantia definidos.
+- Locadores devem ser **proprietários vigentes** do imóvel; participação com até 4 casas, soma exatamente 100%. Locatário,
+  fiador e procurador são clientes; uma pessoa não se repete no mesmo papel *(Fase 6)*.
+- Corretor responsável deve estar ativo; sem informar, fica o usuário atual *(Fase 6)*.
 - Sem sobreposição: o mesmo imóvel não pode ter dois contratos em `AguardandoAssinatura/Ativo/Suspenso` com períodos que se interceptam.
-- Ativar marca a oferta de locação como `Alugada`. Encerrar/rescindir exige data e motivo; cobranças futuras não pagas são canceladas
-  com motivo (pagas permanecem).
-- Conversão de negociação de locação: pré-preenche contrato (imóvel, oferta, cliente como locatário, corretor, valor aceito);
-  exige proposta `Aceita`.
+- Ativar exige data de assinatura (não futura, até o término). Marca a oferta de locação como `Alugada` **somente se a
+  transição for permitida** (oferta disponível/reservada; caso contrário, o contrato é ativado e a oferta fica como está);
+  a negociação de origem passa a `Ganha`, o lead a `Ganho` e as demais negociações em aberto da oferta a `Perdida` *(Fase 6)*.
+- Encerrar/rescindir exige data (não futura, não anterior ao início) e motivo. Cobranças de competências posteriores à data
+  **sem pagamento** são canceladas com motivo (as com pagamento ficam para tratamento manual) e reajustes pendentes são
+  cancelados. A cobrança do mês do encerramento continua possível, proporcional até a data *(Fase 6)*.
+- Conversão de negociação de locação: pré-preenche contrato (imóvel, oferta, cliente como locatário, corretor, valor da
+  proposta aceita, proprietários vigentes como locadores) com avisos; o rascunho pode ser criado antes da proposta aceita,
+  mas a **ativação** a exige. Uma negociação gera no máximo um contrato.
+- Rascunho (`EmElaboracao`) pode ser excluído enquanto não tiver ocorrências/manutenções; imóvel, oferta e negociação de um
+  rascunho não mudam (excluir e recadastrar) *(Fase 6)*. Contrato encerrado não aceita alterações.
 - Alterações de partes registram `EndDate` na parte anterior e criam nova linha (histórico).
 
 ### 6.2 Geração de cobranças
 - Explícita e em duas etapas: **prévia** (`POST /charges/preview` — calcula sem gravar) → **confirmação**
   (`POST /charges/generate` com a mesma competência e lista de contratos revisada).
-- Idempotente: para cada contrato, `INSERT` protegido pelo índice único `(ContractId, ActiveKey)`; contratos que já têm
-  cobrança na competência são reportados como "já gerada", não como erro.
+- Idempotente: para cada contrato, `INSERT` protegido pelo índice único `(ContractId, ActiveKey)` e bloqueio da linha do
+  contrato; contratos que já têm cobrança na competência são reportados como "já gerada", não como erro.
 - Itens gerados: `Aluguel` (`CurrentRent`), `AluguelProRata` no 1º/último mês **[D7 — aprovada]** (dias corridos / dias do mês),
   `Condominio` e `Iptu` quando de responsabilidade do locatário e valor informado, taxas e descontos adicionais editáveis na prévia.
-- Vencimento: dia `DueDay` do mês seguinte à competência (padrão "aluguel vencido"); configurável por contrato no futuro.
-- Somente contratos `Ativo` cuja vigência cobre a competência.
-- Edição de cobrança: apenas enquanto `Pendente` sem pagamentos; caso contrário, ajustes via item `Ajuste` auditado ou cancelamento + reemissão.
+- Vencimento: dia `DueDay` do mês seguinte à competência (padrão "aluguel vencido"; o 1º mês, proporcional, vence no mês
+  seguinte ao início).
+- Contratos cobráveis: `Ativo`, e `Encerrado`/`Rescindido` para competências dentro da vigência efetiva (até a data de
+  encerramento); `Suspenso` não gera cobrança *(Fase 6)*.
+- Itens manuais *(Fase 6)*: só `TaxaExtra` (> 0), `Desconto` (< 0) e `Ajuste` (≠ 0); aluguel, multa e juros são lançados
+  pelo sistema. Com pagamentos registrados, apenas `Ajuste`. O total não pode ficar ≤ 0 nem abaixo do já pago.
+- Cancelamento com motivo e somente sem pagamentos (estornar antes); a competência fica livre para reemissão.
 
 ### 6.3 Pagamentos
 - Uma cobrança aceita vários pagamentos. `Saldo = TotalAmount − PaidAmount`.
@@ -179,47 +197,66 @@ COMMIT;
 - **Encargos de atraso [D3 — aprovada]**: ao registrar pagamento com data posterior ao vencimento, o sistema calcula e mostra
   para revisão:
   - Multa = `LateFeePercent` × saldo principal vencido (aplicada uma vez por cobrança);
-  - Juros = `InterestPercentMonthly` / 30 × dias de atraso × saldo principal vencido (simples, *pro rata die*).
+  - Juros = `InterestPercentMonthly` / 30 × dias de atraso × saldo principal vencido (simples, *pro rata die*), contados do
+    vencimento ou do último pagamento em atraso já tarifado.
   - Após confirmação, são inseridos itens `Multa`/`Juros` na cobrança (total aumenta) na mesma transação do pagamento.
+  - O frontend envia os encargos que exibiu; se diferirem do recálculo no servidor (ex.: outro pagamento entrou antes), a API
+    responde **409 `payments.late_changed`** e a tela recarrega a prévia *(Fase 6)*.
   - Usuário com `rentals.payments.reverse` pode dispensar encargos (registro com motivo).
 - **Imputação [D4 — aprovada]**: o valor pago é alocado aos itens em ordem: Juros → Multa → Taxas/Condomínio/IPTU → Aluguel.
   Descontos reduzem o total, não recebem alocação.
-- Não aceitar valor acima do saldo (não há crédito/adiantamento no MVP).
-- Não aceitar pagamento em cobrança `Cancelada`; data de pagamento não pode ser futura.
-- Registro protegido por `IdempotencyKey` (gerada pelo frontend por envio de formulário) e bloqueio da cobrança (`FOR UPDATE`).
+- Não aceitar valor acima do saldo (não há crédito/adiantamento no MVP). Valor em branco na tela = saldo total.
+- Não aceitar pagamento em cobrança `Cancelada` ou já `Paga`; data de pagamento não pode ser futura.
+- Registro protegido por `IdempotencyKey` (gerada pelo frontend a cada abertura do formulário) e bloqueio do contrato e da
+  cobrança (`FOR UPDATE`).
 - **Estorno**: cria registro `Estorno` referenciando o pagamento, com alocações negativas espelhadas, motivo obrigatório,
-  recalcula status. Não pode estornar pagamento já incluído em repasse `Aprovado`/`Pago` sem antes cancelar o repasse.
+  recalcula status. Bloqueado enquanto o pagamento estiver em repasse **ativo** (`Calculado` ou `Aprovado`: cancele o repasse
+  antes; repasse `Pago` não é cancelável) *(Fase 6)*.
 
 ### 6.4 Reajustes
 - Índices configuráveis (`AdjustmentIndexes`); o sistema **não** busca nem inventa percentuais.
-- Fluxo: proposta (índice, período de referência, percentual, **fonte obrigatória**, competência de vigência) → aprovação por
-  usuário diferente do proponente com `rentals.adjustments.approve` **[D10 — aprovada]** → aplicação.
-- `NewRent = round(PreviousRent × (1 + Percent/100), 2)`. Percentual negativo permitido (deflação) somente se o contrato
-  não tiver cláusula de piso — no MVP exige confirmação explícita.
-- Aplicar atualiza `CurrentRent` e `NextAdjustmentDate += AdjustmentPeriodMonths`; cobranças já geradas não são alteradas.
+- Fluxo: proposta (índice, período de referência, percentual, **fonte obrigatória**, competência de vigência — padrão: mês
+  de `NextAdjustmentDate`) → aprovação por usuário diferente do proponente com `rentals.adjustments.approve`
+  **[D10 — aprovada]** → aplicação. Rejeição exige motivo; proposta ou aprovado pode ser cancelado.
+- Só para contratos `Ativo`/`Suspenso`; no máximo um reajuste `Proposto/Aprovado` por contrato (índice único).
+- `NewRent = round(PreviousRent × (1 + Percent/100), 2)`. Percentual entre −100 e 100, até 6 casas. Percentual negativo
+  permitido (deflação) somente se o contrato não tiver cláusula de piso — no MVP exige confirmação explícita.
+- Aplicar atualiza `CurrentRent` e `NextAdjustmentDate += AdjustmentPeriodMonths`; cobranças já geradas não são alteradas
+  (diferença de competência já emitida: item `Ajuste`).
+- Aplicação **somente a partir da competência de vigência** (`adjustments.not_yet_effective`): aplicar antes faria as
+  cobranças dos meses anteriores saírem com o aluguel novo. Se o aluguel do contrato mudou desde a proposta, a aplicação é
+  recusada (`adjustments.stale`) *(Fase 6)*.
 - Lista de "reajustes pendentes": contratos ativos com `NextAdjustmentDate` ≤ hoje + 30 dias.
 
 ### 6.5 Repasses
-- Base: alocações de pagamentos efetivados (não estornados) com beneficiário `Proprietario`, ainda não repassadas.
+- Base: alocações de pagamentos efetivados (não estornados) com beneficiário `Proprietario`, ainda não repassadas, com data de
+  pagamento até a data informada (não futura). Prévia sem gravar → cálculo; um repasse por proprietário e contrato.
 - Para cada alocação e cada locador do contrato (participação do contrato):
   - Bruto = alocação × participação.
   - Taxa de administração = bruto × `AdminFeePercent`, **somente** em itens com `AdminFeeApplies` **[D5 — aprovada]**
     (Aluguel, AluguelProRata, Multa, Juros; Condomínio/IPTU não).
-- Deduções autorizadas (ex.: manutenção paga pela imobiliária por conta do proprietário) com autorizador registrado.
+- Deduções (somente em repasse `Calculado`) com autorizador registrado. Dedução de manutenção vinculada: mesma
+  propriedade/contrato, situação `Aprovada`/`EmExecucao`/`Concluida`, paga pelo proprietário, e não deduzida em outro repasse
+  ativo *(Fase 6)*.
 - `Líquido = Bruto − Taxa − Deduções`, não pode ser negativo; repasse **nunca** excede o saldo disponível (soma das alocações
   não repassadas).
 - Arredondamento: cálculo por item com 2 casas; a diferença de centavos entre proprietários vai para o de maior participação
   (empate: menor `OwnerId`) para que a soma bata com o total recebido.
 - Modalidade "não garantida" **[D6 — aprovada]**: só se repassa o que foi recebido.
-- Estados: `Calculado` → `Aprovado` → `Pago` (baixa manual com data e referência; sem transferência bancária automática) | `Cancelado`
-  (libera as alocações para novo cálculo).
-- Demonstrativo: proprietário, contrato/imóvel, período, itens recebidos, bruto, taxa, deduções, líquido, beneficiário (mascarado).
+- Estados: `Calculado` → `Aprovado` → `Pago` (baixa manual com data não futura e referência; sem transferência bancária
+  automática) | `Cancelado` (de `Calculado` ou `Aprovado`, com motivo; libera as alocações para novo cálculo).
+- Demonstrativo (imprimível): proprietário, contrato/imóvel, período, itens recebidos, bruto, taxa, deduções, líquido,
+  beneficiário (instantâneo mascarado no cálculo).
 
 ### 6.6 Garantias, ocorrências e manutenção
-- Contrato ativo deve ter garantia `Vigente` ou registro explícito `SemGarantia`.
-- Seguro-fiança/título com `ValidTo` gera alerta 30 dias antes do vencimento.
-- Manutenção: fluxo de status com histórico; custo e responsável pelo pagamento; quando `ChargeTo=Proprietario`, pode virar
-  dedução de repasse; quando `Locatario`, pode virar item `TaxaExtra` em cobrança futura.
+- Contrato ativo deve ter garantia `Vigente` ou registro explícito `SemGarantia` (que não convive com garantia vigente).
+- Seguro-fiança/título com `ValidTo` é sinalizado ("vence em breve") 30 dias antes do vencimento no detalhe do contrato;
+  o alerta no dashboard e os anexos (apólice, documentos) ficam para a Fase 7 (Documentos) *(Fase 6)*.
+- Ocorrências: `Aberta` → `Resolvida` (solução obrigatória) | `Cancelada`; data não futura.
+- Manutenção (código `MN-NNNNNN`, ligada a imóvel e opcionalmente a contrato): `Aberta` → `EmAnalise` → `Aprovada` →
+  `EmExecucao` → `Concluida`, ou `Cancelada` (motivo) de qualquer situação em aberto; histórico por evento. Aprovar e concluir
+  exigem custo e quem paga. Quando `ChargeTo=Proprietario`, pode virar dedução de repasse; quando `Locatario`, é lançada
+  manualmente como item `TaxaExtra` em cobrança.
 
 ## 7. Negociações, visitas e propostas
 

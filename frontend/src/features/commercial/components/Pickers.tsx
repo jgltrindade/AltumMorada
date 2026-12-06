@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { useAvailableOffers } from '../hooks'
 import type { AvailableOffer } from '../schemas'
 
-function PickerList<T>({
+export function PickerList<T>({
   items,
   isPending,
   error,

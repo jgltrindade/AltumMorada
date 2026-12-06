@@ -10,7 +10,7 @@ Gestão imobiliária **single-company** (sem multi-tenancy/SaaS), servidor local
 
 ## Fase atual
 
-**Fase 5 concluída (leads/Kanban, roleta com presença por QR, negociações, propostas, visitas).** Próxima: Fase 6 — Locações (contratos, cobranças, pagamentos, reajustes, repasses; inclui a conversão de negociação de locação em contrato).
+**Fase 6 concluída (contratos, cobranças, pagamentos, reajustes, repasses, ocorrências e manutenções).** Próxima: Fase 7 — Administração (dashboard com agregações no banco, relatórios previsto/vencido/recebido/repassado, documentos — inclusive anexos de garantia —, consulta de auditoria, configurações).
 Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` §7.
 
 ## Arquitetura (resumo)

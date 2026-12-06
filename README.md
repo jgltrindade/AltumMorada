@@ -3,10 +3,11 @@
 Sistema de gestão imobiliária para uma única imobiliária (compra, venda e locação), executado em servidor local e
 acessado pelos navegadores da rede da empresa.
 
-> **Status: Fase 5 — Comercial concluída** (leads em Kanban e tabela com histórico; roleta Round-Robin com presença por
-> QR Code, fila persistida e histórico de distribuição; negociações com propostas, contrapropostas e conversão em venda;
-> agenda de visitas sem sobreposição). Fase 4 entregou imóveis, ofertas, galeria, proprietários e clientes.
-> Próxima: Fase 6 — Locações. Comandos marcados *(previsto)* ainda não existem.
+> **Status: Fase 6 — Locações concluída** (contratos com partes, garantias e conversão de negociação; cobranças com
+> prévia e geração idempotente; pagamentos parciais com multa/juros, imputação e estorno; reajustes com aprovação por
+> outro usuário; repasses com demonstrativo, deduções e baixa manual; ocorrências e manutenções). Fases anteriores:
+> imóveis, ofertas, proprietários e clientes (4); leads, roleta, negociações e visitas (5).
+> Próxima: Fase 7 — Administração (dashboard, relatórios, documentos, auditoria). Comandos marcados *(previsto)* ainda não existem.
 > Plano em [`docs/planning.md`](docs/planning.md).
 
 ## Funcionalidades (MVP)

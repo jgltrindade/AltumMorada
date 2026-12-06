@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRightLeft, BadgeCheck, CalendarPlus, ChevronDown, FilePlus2, Loader2, MoreHorizontal, Pencil } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, BadgeCheck, CalendarPlus, ChevronDown, FilePlus2, FileSignature, Loader2, MoreHorizontal, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -48,6 +48,7 @@ function NegotiationView({ n }: { n: NegotiationDetail }) {
   const canPropose = hasPermission(me, 'proposals.write')
   const canVisit = hasPermission(me, 'visits.write')
   const seesAll = hasPermission(me, 'records.all')
+  const canCreateContract = hasPermission(me, 'rentals.contracts.write')
   const changeStatus = useChangeNegotiationStatus(n.id)
   const convert = useConvertSale(n.id)
 
@@ -120,9 +121,16 @@ function NegotiationView({ n }: { n: NegotiationDetail }) {
         }
       />
       {open && n.type === 'Locacao' && accepted && (
-        <p className="mb-4 rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
-          Proposta aceita. A conversão em locação é feita ao cadastrar o contrato de locação (módulo de locações).
-        </p>
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
+          <span className="flex-1">Proposta aceita. A negociação é ganha quando o contrato de locação for ativado.</span>
+          {canCreateContract && (
+            <Button size="sm" asChild>
+              <Link to={`/contratos/novo?negociacao=${n.id}`}>
+                <FileSignature /> Abrir contrato de locação
+              </Link>
+            </Button>
+          )}
+        </div>
       )}
       {n.status === 'Perdida' && n.lostReason && (
         <p className="mb-4 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">Motivo da perda: {n.lostReason}</p>

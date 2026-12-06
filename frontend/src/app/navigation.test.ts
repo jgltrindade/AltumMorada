@@ -20,6 +20,15 @@ describe('visibleNavigation', () => {
     expect(groups[1]?.items.map((i) => i.label)).toEqual(['Imóveis', 'Clientes'])
   })
 
+  it('exibe locações e financeiro conforme as permissões (corretor vê contratos e cobranças, não repasses)', () => {
+    const broker = visibleNavigation(['rentals.contracts.read', 'maintenance.read'])
+    expect(broker.find((g) => g.label === 'Locações')?.items.map((i) => i.label)).toEqual(['Contratos', 'Manutenções'])
+    expect(broker.find((g) => g.label === 'Financeiro')?.items.map((i) => i.label)).toEqual(['Cobranças', 'Reajustes'])
+    const finance = visibleNavigation(['transfers.calculate'])
+    expect(finance.map((g) => g.label)).toEqual(['Geral', 'Financeiro'])
+    expect(finance[1]?.items.map((i) => i.label)).toEqual(['Repasses'])
+  })
+
   it('exibe o comercial conforme as permissões (corretor sem leads não vê a roleta)', () => {
     const groups = visibleNavigation(['negotiations.read', 'visits.read'])
     expect(groups.find((g) => g.label === 'Comercial')?.items.map((i) => i.label)).toEqual(['Negociações', 'Visitas'])
