@@ -197,7 +197,7 @@ Cada fase termina com build + testes verdes e documentação atualizada. Não av
 | **5 — Comercial** *(concluída em 2026-12-06)* | Leads (tabela + Kanban), notas/histórico, negociações, visitas, propostas, roleta (presença, QR, fila, cursor, histórico), testes de concorrência da roleta | Critérios 4 (distribuição) e 5 |
 | **6 — Locações** *(concluída em 2026-12-06)* | Contratos (+ partes, garantias, conversão de negociação), cobranças (geração revisável e idempotente), pagamentos (parciais, alocação, encargos, estorno), reajustes (proposta → aprovação → aplicação), repasses (cálculo, demonstrativo, baixa manual), ocorrências e manutenção | Critérios 6–8 com testes unitários e de integração, incluindo concorrência na geração de cobranças |
 | **7 — Administração** *(concluída em 2026-12-06)* | Dashboard com agregações no banco, relatórios (previsto/vencido/recebido/repassado), documentos com download autorizado, consulta de auditoria, configurações | Critério 9 |
-| **8 — Validação** | Revisão de segurança, testes E2E dos fluxos essenciais, backup + restauração testados em outro ambiente, documentação final, implantação local | Critérios 1, 10 e uso simultâneo por vários usuários |
+| **8 — Validação** *(concluída em 2026-12-06)* | Revisão de segurança (`docs/security.md`), testes E2E dos fluxos essenciais (`tests/e2e/`), backup + restauração testados em outro ambiente (outro projeto Docker com segredos e volumes próprios), documentação final, implantação local validada | Critérios 1, 13 e 14 (registro em `deployment.md` §10). Na implantação real: repetir a restauração na máquina de destino |
 
 ---
 
@@ -209,7 +209,7 @@ Cada fase termina com build + testes verdes e documentação atualizada. Não av
 | R2 | ~~**Docker indisponível** nesta máquina (daemon parado, WSL 2 quebrado)~~ **Resolvido em 2026-12-05** | — | Desenvolver/testar com MySQL 8.4.9 local; reparar WSL (`wsl --install` como administrador) antes de validar o Compose na Fase 2 |
 | R3 | **Cookies `Secure` exigem HTTPS**; rede local costuma usar HTTP | Alto (segurança) | Nginx com TLS de CA interna (ex.: `mkcert`/CA da empresa) e instalação do certificado raiz nas estações; flag `Auth__SecureCookies=false` permitida **apenas** em `localhost`/desenvolvimento |
 | R4 | Corridas na roleta e na geração de cobranças | Alto | Linha de estado bloqueada com `FOR UPDATE`, índices únicos como última barreira, idempotência por chave de requisição, testes de concorrência contra MySQL real |
-| R5 | Deadlocks/gap locks no `REPEATABLE READ` do InnoDB | Médio | Ordem fixa de bloqueio, transações curtas, retry automático limitado em erro 1213/1205 |
+| R5 | Deadlocks/gap locks no `REPEATABLE READ` do InnoDB | Médio | Ordem fixa de bloqueio, transações curtas; 1213/1205 viram 409 `transient` para o usuário repetir (Fase 8; sem retry no servidor — ver ADR). Teste de carga com disputas: nenhum deadlock observado |
 | R6 | Regras financeiras ambíguas (multa, juros, imputação, taxa de administração, pró-rata) | Alto | Defaults documentados em `business-rules.md` §6 e **confirmação do usuário** (§9) antes da Fase 6 |
 | R7 | Ferramentas front muito recentes (TS 7, Vite 8, Router 8, Tailwind 4) | Baixo/Médio | Validar no scaffold; fixar versões; recuar TS se ESLint/plugins falharem |
 | R8 | Fuso horário/`DateTime.Kind` | Médio | MySQL em UTC (`default-time-zone='+00:00'`), conversores EF forçando `Kind=Utc`, `TimeProvider`, apresentação em `America/Sao_Paulo` no frontend |

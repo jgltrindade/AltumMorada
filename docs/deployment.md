@@ -1,7 +1,7 @@
 # Altum Morada — Implantação Local
 
-Status: **Fase 2** — `infrastructure/docker-compose.yml`, Nginx (TLS + proxy) e imagens validados localmente
-(migrate, seed, health checks e login por HTTPS). Scripts de backup/restauração: Fase 8. Atualize este documento quando mudarem.
+Status: **Fase 8** — stack de produção (`infrastructure/docker-compose.yml`, Nginx com TLS, API e MySQL), scripts de
+backup/restauração e testes E2E validados em 2026-12-06 (ver §10). Atualize este documento quando mudarem.
 
 ## 1. Topologia
 
@@ -72,29 +72,53 @@ apenas 80 (redireciona para HTTPS) e 443. Documentação Swagger fica desligada 
 
 ## 6. Backup
 
-Scripts previstos: `infrastructure/scripts/backup.sh` e `backup.ps1`.
+Scripts: `infrastructure/scripts/backup.sh` (Linux, Git Bash) e `backup.ps1` (Windows PowerShell 5.1+), mesmo formato.
 
-- Banco: `mysqldump --single-transaction --routines --triggers --events --set-gtid-purged=OFF` executado **dentro** do container
-  (sem expor a porta), compactado com gzip.
-- Arquivos: `tar` do volume `altum_storage`.
-- Manifesto com data, versão da aplicação, versão do schema (última migration) e SHA-256 de cada arquivo.
-- Nome: `altum-backup-AAAAMMDD-HHMMSS/{db.sql.gz, storage.tar.gz, manifest.json}`.
-- Agendamento: cron (Linux) ou Agendador de Tarefas (Windows), diário fora do horário comercial.
-- Retenção sugerida: 7 diários, 4 semanais, 12 mensais. **Cópia obrigatória fora do servidor.**
-- Backups contêm dados pessoais: armazenar em local com acesso restrito (preferencialmente cifrado).
+```bash
+infrastructure/scripts/backup.sh /srv/backups/altum --keep 14
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File infrastructurescriptsackup.ps1 -Destination D:BackupsAltum -Keep 14
+```
+
+- Banco: `mysqldump --single-transaction --routines --triggers --events --set-gtid-purged=OFF` executado **dentro** do
+  container do MySQL (sem expor a porta), compactado com gzip. Snapshot consistente sem parar o sistema.
+- Arquivos: `tar` do volume de storage num container auxiliar (imagem da API, volume montado), que funciona mesmo com
+  a API parada. Ordem: banco primeiro, arquivos depois — todo arquivo citado no dump já existe no storage.
+- Os arquivos saem dos containers por `docker cp` (nada binário passa pelo pipe do PowerShell 5.1, que o corromperia).
+- Manifesto `manifest.json`: data, versão da aplicação (`APP_VERSION`), versão do schema (última migration), SHA-256 e
+  tamanho de cada arquivo e contagens das tabelas principais (conferidas na restauração).
+- Pasta: `altum-backup-AAAAMMDD-HHMMSS/{db.sql.gz, storage.tar.gz, manifest.json}` (hora UTC). `--keep N`/`-Keep N`
+  apaga as pastas `altum-backup-*` mais antigas além das N mais recentes; sem a opção, nada é apagado.
+- Variáveis/parâmetros: `ALTUM_ENV_FILE`/`-EnvFile` (padrão `.env` da raiz), `ALTUM_COMPOSE_FILE`/`-ComposeFile`,
+  `ALTUM_PROJECT`/`-Project` (padrão: `name` do Compose, `altum-morada`).
+- Agendamento diário fora do horário comercial:
+  - Linux (cron do root): `30 2 * * * cd /opt/altum-morada && infrastructure/scripts/backup.sh /srv/backups/altum --keep 14 >> /var/log/altum-backup.log 2>&1`
+  - Windows (Agendador de Tarefas): ação `powershell.exe` com argumentos
+    `-NoProfile -ExecutionPolicy Bypass -File C:altum-moradainfrastructurescriptsackup.ps1 -Destination D:BackupsAltum -Keep 14`,
+    "Executar estando o usuário conectado ou não", conta com acesso ao Docker.
+- Retenção sugerida: 14 diários no servidor + cópias semanais/mensais (4/12) fora dele. **Cópia obrigatória fora do servidor.**
+- Backups contêm dados pessoais e bancários: destino com acesso restrito e, de preferência, disco cifrado. No Linux o
+  script cria os arquivos com `umask 077`.
 
 ## 7. Restauração
 
-Script previsto: `infrastructure/scripts/restore.sh` / `restore.ps1`.
+Scripts: `infrastructure/scripts/restore.sh <pasta> [--yes]` e `restore.ps1 -Source <pasta> [-Yes]`.
 
-1. Validar o manifesto e os hashes.
-2. Parar `api` e `web`.
-3. Recriar o banco (`DROP DATABASE`/`CREATE DATABASE`) — **o script exige confirmação explícita**.
-4. Importar `db.sql.gz`; restaurar `storage.tar.gz` no volume.
-5. Subir `api` (aplica migrations mais novas, se a versão da aplicação for posterior ao backup) e `web`.
-6. Verificar login, contagem de registros e abertura de alguns documentos.
+1. Confere SHA-256 de `db.sql.gz` e `storage.tar.gz` contra o manifesto (arquivo alterado ou corrompido → aborta antes
+   de qualquer mudança).
+2. Mostra origem, data, versão e schema do backup e exige digitar o **nome do projeto** do destino (`--yes` dispensa,
+   para automação).
+3. Para `web` e `api`, sobe só o `mysql` (num ambiente novo, ele é criado vazio com as credenciais do `.env` de destino).
+4. Recria o banco (`DROP`/`CREATE DATABASE`) e importa o dump. As permissões do usuário da aplicação são por nome do banco.
+5. Esvazia o volume de storage e extrai os arquivos (dono = usuário da API).
+6. Aplica migrations pendentes (`api --migrate`: backup de versão anterior em aplicação mais nova) e sobe tudo.
+7. Confere as contagens das tabelas contra o manifesto; divergência → erro.
+8. Verifique login e abra alguns documentos (ou rode `tests/e2e/verify-restore.mjs`, §10).
 
-O procedimento deve ser **testado em outra máquina** na Fase 8 (critério de aceite 10).
+Os segredos do destino (senhas do MySQL, `JWT_SIGNING_KEY`) podem ser diferentes dos da origem: o dump não depende deles.
+Sessões abertas na origem não valem no destino (chave JWT diferente). Não restaure um backup de schema **mais novo** que a
+aplicação instalada: atualize a aplicação antes.
 
 ## 8. Segurança operacional
 
@@ -115,3 +139,27 @@ O procedimento deve ser **testado em outra máquina** na Fase 8 (critério de ac
   com `AUTH_SECURE_COOKIES=false`).
 - Testes de integração: `ALTUM_TEST_MYSQL` apontando para um usuário com permissão de criar/remover bancos `altum_test_%`,
   ou Docker disponível (Testcontainers).
+- Build com os cabeçalhos de produção: `npm run build && npm run preview` em `frontend/` (http://localhost:4173) aplica
+  a CSP e os demais cabeçalhos de `infrastructure/nginx/security-headers.conf` — use para conferir que nada viola a CSP.
+
+## 10. Validação da implantação (Fase 8)
+
+Roteiro para cada implantação ou atualização relevante (scripts em `tests/e2e/`, detalhes no README de lá):
+
+1. `acceptance.mjs` contra o ambiente (cria dados de teste: use homologação ou desative os usuários `e2e-*` depois).
+2. `concurrency.mjs` com o número de usuários esperado.
+3. Backup na origem, restauração **em outro ambiente** (outra máquina ou outro projeto Docker com segredos próprios) e
+   `verify-restore.mjs` no destino.
+
+Registro da validação de 2026-12-06 (Windows 11, Docker Desktop, imagens `altum-morada/*:fase8`):
+
+| Item | Resultado |
+|---|---|
+| Fluxos essenciais (critérios 1–12) pelo Nginx em HTTPS | 64 verificações, 0 falhas |
+| Uso simultâneo (critério 14): 9 usuários por 60 s, carga mista + 4 disputas | ~25 mil requisições (5 mil escritas), 0 erros 5xx, 0 negações, p95 31 ms; cada disputa com um único vencedor |
+| Backup `backup.sh` → restauração `restore.sh` em outro projeto Docker (segredos e volumes próprios) | Hashes e contagens conferidos; `verify-restore.mjs` 12/12 (documentos, anexo de garantia e imagem idênticos) |
+| Backup `backup.ps1` → restauração `restore.ps1` (Windows PowerShell 5.1) | Contagens conferidas; `verify-restore.mjs` 12/12 |
+| Backup adulterado / confirmação errada | Restauração recusada sem alterar nada |
+
+Pendente para a implantação real: repetir a restauração na **máquina de destino** (ou em outra máquina física) com o
+certificado da CA interna instalado nas estações.

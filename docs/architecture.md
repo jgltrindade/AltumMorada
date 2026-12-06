@@ -44,6 +44,7 @@ e indireção desnecessária). O `AppDbContext` é usado diretamente via `IAppDb
 - Validação → `400` com `ValidationProblemDetails` (campos em camelCase para o React Hook Form).
 - Regra de negócio violada → `DomainException`/`BusinessRuleException` → `422` com código estável (`rental.charge.duplicate`).
 - Concorrência otimista → `409`.
+- Deadlock ou espera de bloqueio esgotada no MySQL (1213/1205) → `409` com código `transient` (repetir é seguro).
 - Não encontrado → `404`; sem permissão → `403`; sem sessão → `401`.
 
 ## 3. Autenticação e autorização
@@ -185,6 +186,8 @@ Senhas temporárias ficam só no estado do diálogo que as exibe (nunca no cache
 | Unitários | xUnit v3 | Regras de domínio e cálculos: cobrança, pró-rata, multa/juros, imputação, saldo, reajuste, participação, repasse, roleta (algoritmo de fila), hashing/tokens, avaliação de permissões |
 | Integração | xUnit v3 + `WebApplicationFactory` + **MySQL real** | Endpoints com auth/CSRF, migrations, constraints/índices únicos, transações, `FOR UPDATE`, concorrência (N requisições paralelas na roleta e na geração de cobranças) |
 | Frontend | Vitest + Testing Library (Fase 3+) | Componentes críticos e formulários |
+| Segurança | xUnit v3 (`Security/EndpointAuthorizationTests`) | Todo endpoint exige permissão, salvo exceções revisadas (`docs/security.md`) |
+| E2E (Fase 8) | Node ≥ 22 sem dependências (`tests/e2e/`) | Stack implantado pelo Nginx em HTTPS: fluxos dos critérios 1–12, restauração (13) e uso simultâneo (14) |
 
 Banco para integração: se `ALTUM_TEST_MYSQL` estiver definida (connection string de um servidor descartável), cada
 execução cria um banco `altum_test_<id>`, aplica migrations e o remove ao final; caso contrário, `Testcontainers.MySql`
@@ -257,3 +260,9 @@ Os testes rodam no **Microsoft.Testing.Platform** (`global.json`), exigido pelo 
 | 2026-12-06 | Atividade recente do dashboard vem da auditoria, filtrada pelo escopo e sem login/logout/downloads | Tabela de eventos própria (duplicaria a auditoria) |
 | 2026-12-06 | Item de menu/rota aceita lista de permissões (qualquer uma): "Relatórios" com `reports.financial` ou `reports.commercial` | Dois itens de menu (Relatórios financeiros/comerciais) |
 | 2026-12-06 | Sessões e acesso do usuário saem do painel para `/conta` (menu do usuário) | Manter no painel (o painel passou a ser de indicadores) |
+| 2026-12-06 | Cobertura de autorização verificada por teste que percorre todos os endpoints (lista explícita de exceções) | Revisão manual a cada fase (endpoint novo sem permissão passaria despercebido) |
+| 2026-12-06 | Deadlock/espera de bloqueio (1213/1205) → 409 `transient`, sem repetição automática no servidor | Repetir a transação no servidor (exige reexecutar o caso de uso inteiro com o `DbContext` limpo; o bloqueio na ordem fixa já torna o caso raro); 500 genérico |
+| 2026-12-06 | E2E em Node puro contra o stack implantado (API pelo Nginx), com validação da CSP no navegador via `npm run preview` | Playwright (dependência e download de navegadores; o comportamento de tela já é coberto por Vitest e validação manual); E2E só no `WebApplicationFactory` (não exercita Nginx, TLS, cookies `Secure` nem volumes) |
+| 2026-12-06 | Backup: dump e `tar` dentro dos containers, arquivos retirados por `docker cp`; versões `.sh` e `.ps1` com o mesmo formato | Pipe do dump para o host (o PowerShell 5.1 corrompe binários em pipe); `mysqldump` no host (exigiria publicar a porta do MySQL) |
+| 2026-12-06 | Restauração exige digitar o nome do projeto e confere SHA-256 e contagens do manifesto | Confirmação s/n (fácil de aceitar no ambiente errado); confiar no arquivo sem verificação |
+| 2026-12-06 | `npm run preview` aplica os cabeçalhos lidos de `security-headers.conf` | Manter cópia da CSP no Vite (divergiria do Nginx) |

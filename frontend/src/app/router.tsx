@@ -6,12 +6,14 @@ import { LoginPage } from '@/pages/LoginPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { RequireAuth } from './RequireAuth'
 import { RequirePermission } from './RequirePermission'
+import { RouteLoading } from './RouteLoading'
 
 // Módulos carregados sob demanda: o pacote inicial fica restrito a login, layout e início.
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   {
     element: <RequireAuth />,
+    HydrateFallback: RouteLoading,
     children: [
       { path: '/alterar-senha', element: <ChangePasswordPage /> },
       // Telas de presença: fora do layout (TV da recepção e celular do corretor).

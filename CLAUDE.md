@@ -10,8 +10,9 @@ Gestão imobiliária **single-company** (sem multi-tenancy/SaaS), servidor local
 
 ## Fase atual
 
-**Fase 7 concluída (dashboard, relatórios, documentos, auditoria e configurações).** Próxima: Fase 8 — Validação (revisão de segurança, testes E2E dos fluxos essenciais, backup + restauração testados em outro ambiente, documentação final, implantação local, uso simultâneo).
-Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` §7.
+**Fase 8 concluída — MVP completo (fases 1–8).** Próximo passo: implantação no servidor da imobiliária (repetir a restauração
+na máquina de destino; `docs/deployment.md` §10). Evoluções entram como incrementos com o mesmo rigor (build, testes, docs).
+Ver `docs/planning.md` §7 e `docs/security.md`.
 
 ## Arquitetura (resumo)
 
@@ -41,7 +42,8 @@ Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` 
 
 ## Segurança
 
-- Autorização por permissão em **todo** endpoint (`[RequirePermission]`); escopo de dados na Application.
+- Autorização por permissão em **todo** endpoint (`[RequirePermission]`); escopo de dados na Application. Exceção nova só
+  com justificativa em `EndpointAuthorizationTests` e `docs/security.md` §3.
 - Tokens em cookies HttpOnly; CSRF double-submit (`X-CSRF-Token`). Não expor tokens ao JavaScript.
 - Nunca registrar em log/auditoria: senhas, tokens, documentos completos, dados bancários completos.
 - Uploads: validar extensão, tamanho e assinatura binária; nome físico gerado; download só pela API.
@@ -53,6 +55,7 @@ Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` 
 - Dados do servidor sempre via TanStack Query + API real — **proibido** dado estático simulando operação.
 - Toda página: estados de carregamento, vazio, erro e sucesso. Todo botão executa ação real.
 - Identidade: base clara, azul-marinho institucional, cinzas neutros, verde (positivo), vermelho (alerta/atraso), sidebar + cabeçalho, ícones Lucide.
+- CSP de produção: sem script inline, `eval` ou recursos externos. Conferir com `npm run build && npm run preview`.
 - Reutilizar o design system (`docs/architecture.md` §6): `DataTable`, `PageHeader`, `FormField`, `ConfirmDialog`, estados de `States.tsx`.
 - Novo módulo = item em `app/navigation.ts` (com permissão) + rota `lazy` com `RequirePermission`. Nunca adicionar item de menu sem tela funcional.
 - Feature no frontend: `features/<x>/{schemas,api,hooks}.ts` (Zod espelhando os DTOs) + páginas em `pages/<x>/`.
@@ -66,6 +69,8 @@ dotnet ef migrations add <Nome> -p backend/src/AltumMorada.Infrastructure -s bac
 cd frontend && npm run dev | npm run build | npm run lint | npm test
 docker compose -f infrastructure/docker-compose.dev.yml --env-file .env up -d          # MySQL dev em 127.0.0.1:3307
 docker compose -f infrastructure/docker-compose.yml --env-file .env up -d --build      # stack completo (HTTPS)
+infrastructure/scripts/backup.sh [destino] [--keep N] | restore.sh <pasta>          # ou .ps1 no Windows
+node tests/e2e/acceptance.mjs | verify-restore.mjs | concurrency.mjs               # E2E contra o stack (tests/e2e/README.md)
 ```
 
 ## Ambiente de desenvolvimento conhecido

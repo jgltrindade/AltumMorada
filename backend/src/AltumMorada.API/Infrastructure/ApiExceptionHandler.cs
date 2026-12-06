@@ -26,17 +26,29 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problemDetails, I
             DbUpdateException { InnerException: MySqlException { Number: 1062 } } =>
                 Problem(409, "Já existe um registro com estes dados.", "duplicate"),
             BusinessRuleException b => Problem(422, b.Message, b.Code),
+            // Deadlock (1213) ou espera de bloqueio esgotada (1205): o MySQL desfez a operação; repetir é seguro.
+            _ when MySqlError(exception) is 1213 or 1205 =>
+                Problem(409, "O sistema estava ocupado com outra operação sobre os mesmos dados. Tente novamente.", "transient"),
             _ => Problem(500, "Erro inesperado. Tente novamente ou contate o administrador.", "unexpected"),
         };
 
         if (problem.Status >= 500)
             logger.LogError(exception, "Erro não tratado em {Method} {Path}", context.Request.Method, context.Request.Path);
+        else if (problem.Extensions["code"] is "transient")
+            logger.LogWarning(exception, "Conflito transitório de bloqueio em {Method} {Path}", context.Request.Method, context.Request.Path);
         else if (problem.Status == 409)
             logger.LogInformation("Conflito em {Path}: {Code}", context.Request.Path, problem.Extensions["code"]);
 
         problem.Extensions["traceId"] = context.TraceIdentifier;
         context.Response.StatusCode = problem.Status!.Value;
         return await problemDetails.TryWriteAsync(new ProblemDetailsContext { HttpContext = context, ProblemDetails = problem, Exception = exception });
+    }
+
+    private static int? MySqlError(Exception? exception)
+    {
+        for (var e = exception; e is not null; e = e.InnerException)
+            if (e is MySqlException mysql) return mysql.Number;
+        return null;
     }
 
     private static ProblemDetails Problem(int status, string title, string code)

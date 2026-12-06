@@ -3,13 +3,12 @@
 Sistema de gestão imobiliária para uma única imobiliária (compra, venda e locação), executado em servidor local e
 acessado pelos navegadores da rede da empresa.
 
-> **Status: Fase 7 — Administração concluída** (dashboard com indicadores e alertas por permissão e escopo; relatórios
-> financeiro, recebimentos, inadimplência, contratos, reajustes, repasses e comercial, separando previsto, vencido,
-> recebido e repassado; documentos com download autorizado e auditado, inclusive anexos de garantia; consulta de
-> auditoria; configurações da empresa, presença, locação e uploads). Fases anteriores: imóveis, ofertas, proprietários e
-> clientes (4); leads, roleta, negociações e visitas (5); contratos, cobranças, pagamentos, reajustes e repasses (6).
-> Próxima: Fase 8 — Validação (segurança, E2E, backup/restauração, implantação). Comandos marcados *(previsto)* ainda não existem.
-> Plano em [`docs/planning.md`](docs/planning.md).
+> **Status: MVP concluído — Fase 8 (Validação) encerrada em 2026-12-06.** Revisão de segurança
+> ([`docs/security.md`](docs/security.md)), testes E2E contra o stack implantado ([`tests/e2e/`](tests/e2e/README.md)),
+> backup e restauração testados em outro ambiente e uso simultâneo validado
+> ([`docs/deployment.md`](docs/deployment.md) §10). Fases anteriores: imóveis, ofertas, proprietários e clientes (4);
+> leads, roleta, negociações e visitas (5); locações (6); dashboard, relatórios, documentos, auditoria e configurações (7).
+> Próximo passo: implantação no servidor da imobiliária. Plano em [`docs/planning.md`](docs/planning.md).
 
 ## Funcionalidades (MVP)
 
@@ -30,7 +29,7 @@ acessado pelos navegadores da rede da empresa.
 | Backend | C#, ASP.NET Core Web API (.NET 10 LTS), EF Core 10, FluentValidation, OpenAPI/Swagger |
 | Banco | MySQL 8.4 LTS |
 | Infra | Docker Compose, Nginx (TLS + proxy reverso), volumes locais |
-| Testes | xUnit v3, `WebApplicationFactory`, MySQL real |
+| Testes | xUnit v3, `WebApplicationFactory`, MySQL real; Vitest; E2E em Node contra o stack (Nginx/HTTPS) |
 
 ## Estrutura
 
@@ -39,6 +38,7 @@ backend/         solução .NET (Domain, Application, Infrastructure, API + test
 frontend/        SPA React
 infrastructure/  docker-compose, nginx, mysql, scripts de backup/restauração
 docs/            especificação e documentação técnica
+tests/e2e/       testes E2E contra o stack implantado (aceite, restauração, concorrência)
 storage/         dados locais (não versionado)
 ```
 
@@ -89,14 +89,19 @@ Docker: volume `/data/storage`) e só são servidas pela API, com autorização.
 cd backend && dotnet test AltumMorada.slnx   # unitários + integração (MySQL real: ALTUM_TEST_MYSQL ou Docker/Testcontainers)
                                              # rodar dentro de backend/: o global.json (Microsoft.Testing.Platform) fica lá
 cd frontend && npm run lint && npm test && npm run build
+cd frontend && npm run preview               # build servido com a CSP/cabeçalhos do Nginx (http://localhost:4173)
+node tests/e2e/acceptance.mjs                # E2E contra o stack implantado (variáveis em tests/e2e/README.md)
 ```
 
-## Backup e restauração *(previsto)*
+## Backup e restauração
 
 ```bash
-infrastructure/scripts/backup.sh            # ou backup.ps1 no Windows
-infrastructure/scripts/restore.sh <pasta>   # exige confirmação
+infrastructure/scripts/backup.sh /srv/backups/altum --keep 14     # Windows: backup.ps1 -Destination D:BackupsAltum -Keep 14
+infrastructure/scripts/restore.sh /srv/backups/altum/altum-backup-AAAAMMDD-HHMMSS   # Windows: restore.ps1 -Source …
 ```
+
+O backup gera `db.sql.gz`, `storage.tar.gz` e `manifest.json` (hashes e contagens); a restauração confere os hashes,
+exige digitar o nome do projeto e confere as contagens ao final.
 
 Detalhes, agendamento e retenção em [`docs/deployment.md`](docs/deployment.md).
 
@@ -108,5 +113,7 @@ Detalhes, agendamento e retenção em [`docs/deployment.md`](docs/deployment.md)
 | [`docs/architecture.md`](docs/architecture.md) | Camadas, autenticação, persistência, storage, frontend, testes |
 | [`docs/database.md`](docs/database.md) | Modelo de dados, convenções e constraints |
 | [`docs/business-rules.md`](docs/business-rules.md) | Permissões, roleta, contratos, cobranças, pagamentos, reajustes, repasses, documentos, configurações, relatórios |
-| [`docs/deployment.md`](docs/deployment.md) | Implantação local, TLS, backup e restauração |
+| [`docs/deployment.md`](docs/deployment.md) | Implantação local, TLS, backup, restauração e roteiro de validação |
+| [`docs/security.md`](docs/security.md) | Revisão de segurança, exceções de autorização e riscos aceitos |
+| [`tests/e2e/README.md`](tests/e2e/README.md) | Testes E2E contra o stack implantado |
 | [`CLAUDE.md`](CLAUDE.md) | Instruções permanentes para desenvolvimento assistido |

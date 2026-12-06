@@ -25,6 +25,7 @@ if (args.Contains("--healthcheck"))
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddAltumEnvironment(builder.Environment);
+builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false); // não anunciar o servidor (o Nginx também usa server_tokens off)
 
 // ---------- Serviços ----------
 builder.Services.AddOptions<AuthOptions>().Bind(builder.Configuration.GetSection(AuthOptions.Section))
