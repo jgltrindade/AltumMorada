@@ -10,7 +10,7 @@ Gestão imobiliária **single-company** (sem multi-tenancy/SaaS), servidor local
 
 ## Fase atual
 
-**Fase 3 concluída (design system + telas de usuários e perfis de acesso).** Próxima: Fase 4 — Gestão imobiliária (imóveis, galeria, ofertas, proprietários, clientes).
+**Fase 4 concluída (imóveis, ofertas, galeria, proprietários, clientes).** Próxima: Fase 5 — Comercial (leads, Kanban, negociações, visitas, propostas, roleta com presença por QR).
 Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` §7.
 
 ## Arquitetura (resumo)
@@ -61,7 +61,7 @@ Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` 
 
 ```bash
 dotnet build backend/AltumMorada.slnx
-dotnet test backend/AltumMorada.slnx
+cd backend && dotnet test AltumMorada.slnx   # precisa rodar em backend/ (global.json com Microsoft.Testing.Platform)
 dotnet ef migrations add <Nome> -p backend/src/AltumMorada.Infrastructure -s backend/src/AltumMorada.API
 cd frontend && npm run dev | npm run build | npm run lint | npm test
 docker compose -f infrastructure/docker-compose.dev.yml --env-file .env up -d          # MySQL dev em 127.0.0.1:3307

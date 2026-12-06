@@ -3,8 +3,10 @@
 Sistema de gestão imobiliária para uma única imobiliária (compra, venda e locação), executado em servidor local e
 acessado pelos navegadores da rede da empresa.
 
-> **Status: Fase 3 — Design system concluído** (layout com sidebar, tabela paginada, formulários, diálogos; telas de
-> usuários e perfis de acesso). Módulos de negócio a partir da Fase 4. Comandos marcados *(previsto)* ainda não existem. Plano em [`docs/planning.md`](docs/planning.md).
+> **Status: Fase 4 — Gestão imobiliária concluída** (imóveis com código automático, características e corretores; ofertas
+> de venda/locação; galeria com upload validado; proprietários com participação de 100%; clientes com contatos, endereços,
+> interesses e alerta de duplicidade). Próxima: Fase 5 — Comercial. Comandos marcados *(previsto)* ainda não existem.
+> Plano em [`docs/planning.md`](docs/planning.md).
 
 ## Funcionalidades (MVP)
 
@@ -71,12 +73,17 @@ dotnet run --project backend/src/AltumMorada.API -- --migrate --seed   # em Deve
 Em `Development`, com `SEED_DEMO_USERS=true`, o seed cria `administrador@altum.local`, `gerente@altum.local`,
 `corretor@altum.local` e `assistente@altum.local` com a senha definida em `SEED_DEMO_PASSWORD` no `.env` (nunca versionado). O administrador
 inicial vem de `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD` e precisa trocar a senha no primeiro acesso.
-Usuários de demonstração nunca são criados em produção.
+Usuários de demonstração nunca são criados em produção. O seed também cria o catálogo de características de imóveis
+e as sequências de códigos (`IM-000001`…).
+
+Imagens de imóveis ficam em `Storage:Root` (desenvolvimento: `storage/` na raiz do repositório, não versionado;
+Docker: volume `/data/storage`) e só são servidas pela API, com autorização.
 
 ## Testes
 
 ```bash
-dotnet test backend/AltumMorada.slnx      # unitários + integração (MySQL real: ALTUM_TEST_MYSQL ou Docker/Testcontainers)
+cd backend && dotnet test AltumMorada.slnx   # unitários + integração (MySQL real: ALTUM_TEST_MYSQL ou Docker/Testcontainers)
+                                             # rodar dentro de backend/: o global.json (Microsoft.Testing.Platform) fica lá
 cd frontend && npm run lint && npm test && npm run build
 ```
 

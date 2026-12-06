@@ -84,16 +84,23 @@ Address* (Street, Number, Complement, District, City, State CHAR(2), ZipCode CHA
 Longitude DECIMAL(9,6) NULL, TotalArea DECIMAL(10,2), PrivateArea DECIMAL(10,2), Bedrooms, Suites, Bathrooms,
 ParkingSpaces, Floor NULL, IsFurnished, AcceptsPets, CondoFeeReference DECIMAL(18,2) NULL, IptuAnnualReference NULL,
 Notes, Version, DeletedAt, auditoria`.
-IX `(Status)`, IX `(City, District)`, IX `(Type)`. CK quartos/suítes/vagas ≥ 0, `Suites ≤ Bedrooms`.
+UX `Code`, IX `(Status, Type)`. CK quartos/suítes/banheiros/vagas ≥ 0 (`CK_Properties_Counts`), `Suites ≤ Bedrooms`
+(`CK_Properties_Suites`), áreas e valores de referência ≥ 0 (`CK_Properties_Values`).
+*Implementado na Fase 4 (migration `RealEstate`).* `Address*` é um tipo complexo do EF (`ComplexProperty`), mapeado nas
+colunas `Street, Number, Complement, District, City, State, ZipCode` de cada tabela que o usa. Imóveis não são excluídos
+(fim de ciclo = `Inativo`); `DeletedAt` existe apenas por padrão da entidade auditável.
 
-**PropertyImages** `Id, PropertyId FK, StorageKey, OriginalFileName, ContentType, SizeBytes, Sha256, Width, Height,
-SortOrder, IsMain, Caption, CreatedAt, CreatedById`. IX `(PropertyId, SortOrder)`. Coluna gerada
-`MainKey = IF(IsMain, PropertyId, NULL)` + UX → no máximo uma foto principal por imóvel.
+**PropertyImages** `Id, PropertyId FK, StorageKey (UX), OriginalFileName, ContentType, SizeBytes, Sha256, Width, Height,
+SortOrder, IsMain, Caption, CreatedAt, CreatedById`. IX `(PropertyId, SortOrder)`. CK tamanho e dimensões > 0.
+Unicidade da imagem principal (agregado `Property`) e do SHA-256 por imóvel (caso de uso de upload) garantidas sob
+bloqueio do imóvel (`SELECT … FOR UPDATE`). A coluna gerada `MainKey` prevista no planejamento foi dispensada: com ela,
+trocar a principal dependeria da ordem dos `UPDATE`s emitidos pelo EF (o MySQL verifica o índice único linha a linha).
 
 **Features** (catálogo) `Id, Name (UX), Category (Lazer, Seguranca, Infraestrutura, Interno, Outro), IsActive`.
 **PropertyFeatures** `PropertyId FK, FeatureId FK, PK composta`.
 
 **PropertyBrokers** `Id, PropertyId FK, BrokerId FK→Users, Role (Captador, Responsavel), StartDate, EndDate NULL`.
+IX `(BrokerId, EndDate)` (escopo do corretor). CK `EndDate ≥ StartDate`.
 
 **PropertyOffers** — condição comercial.
 `Id, PropertyId FK, Purpose (Venda, Locacao), Price DECIMAL(18,2), Status (Rascunho, Disponivel, Reservada, Suspensa,
@@ -101,29 +108,35 @@ Vendida, Alugada, Encerrada), Conditions TEXT, AcceptsFinancing NULL, AcceptsExc
 EndDate NULL, ResponsibleBrokerId FK→Users, Version, auditoria`.
 Coluna gerada `OpenKey = IF(Status IN ('Rascunho','Disponivel','Reservada','Suspensa'), Purpose, NULL)` +
 **UX (PropertyId, OpenKey)** → no máximo uma oferta em aberto por finalidade por imóvel; histórico de ofertas encerradas preservado.
-CK `Price > 0`.
+CK `Price > 0`, CK `EndDate ≥ StartDate`. IX `(Status, Purpose)`, IX `ResponsibleBrokerId`.
+`ResponsibleBrokerId` é opcional (oferta pode ficar sem responsável).
 
 ### 3.3 Proprietários
 
-**Owners** `Id, PersonType (Fisica, Juridica), Name, TradeName NULL, Document (CPF/CNPJ só dígitos) (UX entre não excluídos
-via coluna gerada), Rg/StateRegistration NULL, BirthDate NULL, Email, Phone, WhatsApp, Address*, BankName, BankBranch,
-BankAccount, BankAccountType, PixKey, Notes, Version, DeletedAt, auditoria`.
+**Owners** `Id, PersonType (Fisica, Juridica), Name, TradeName NULL, Document (CPF/CNPJ só dígitos), StateRegistration NULL,
+BirthDate NULL, Email, Phone, WhatsApp, Address*, BankName, BankBranch, BankAccount, BankAccountType, PixKey, Notes,
+Version, DeletedAt, auditoria`. Coluna gerada `DocumentKey = IF(DeletedAt IS NULL, Document, NULL)` + **UX** →
+documento único entre não excluídos. IX `Document`, IX `Name`.
 Dados bancários: leitura exige `owners.bank.read`; mascarados em logs e auditoria.
 
 **PropertyOwners** `Id, PropertyId FK, OwnerId FK, SharePercent DECIMAL(7,4) NULL, StartDate, EndDate NULL`.
 Regra: entre os vínculos vigentes de um imóvel, se **todos** tiverem percentual, a soma deve ser exatamente 100,0000.
-Validação na Application dentro de transação com bloqueio do imóvel. CK `SharePercent > 0 AND SharePercent <= 100`.
+Validação na Application dentro de transação com bloqueio do imóvel. CK `SharePercent IS NULL OR (SharePercent > 0 AND
+SharePercent <= 100)`, CK `EndDate ≥ StartDate`. IX `(OwnerId, EndDate)`. Alterar o percentual de um vínculo vigente
+encerra o vínculo e abre outro (histórico de titularidade).
 
 ### 3.4 Clientes
 
-**Clients** `Id, PersonType, Name, TradeName NULL, Document NULL (UX entre não excluídos), BirthDate NULL,
-IsBuyer, IsTenant, IsGuarantor, IsInvestor, Notes, Version, DeletedAt, auditoria`.
+**Clients** `Id, PersonType, Name, TradeName NULL, Document NULL, BirthDate NULL,
+IsBuyer, IsTenant, IsGuarantor, IsInvestor, Notes, Version, DeletedAt, auditoria`. `DocumentKey` gerada + **UX**
+(mesmo padrão de `Owners`). IX `Name`, IX `CreatedById` (escopo do corretor na Fase 4).
 Deduplicação: documento único; aviso (não bloqueio) para mesmo e-mail/telefone normalizado.
 
 **ClientContacts** `Id, ClientId FK, Type (Telefone, WhatsApp, Email), Value, NormalizedValue (IX), IsPrimary, Label`.
 **ClientAddresses** `Id, ClientId FK, Type (Residencial, Comercial, Correspondencia), Address*, IsPrimary`.
 **ClientInterests** `Id, ClientId FK, Purpose (Compra, Locacao), PropertyTypes (JSON), Cities/Districts (JSON),
-PriceMin, PriceMax, BedroomsMin, ParkingMin, Notes, IsActive`.
+PriceMin, PriceMax, BedroomsMin, ParkingMin, Notes, IsActive`. CK `PriceMin ≤ PriceMax`, valores ≥ 0.
+Contatos, endereços e interesses são substituídos em bloco ao salvar o cliente (agregado `Client`).
 
 ### 3.5 Comercial
 
@@ -257,6 +270,8 @@ Somente inserção; sem endpoint de alteração.
 `uploads.limits`.
 
 **CodeSequences** `Name (PK, ex. "property", "contract:2026"), NextValue BIGINT` — incrementado com `FOR UPDATE`.
+As sequências fixas (`Sequences.All`) são criadas pelo seed; o `CodeGenerator` bloqueia a linha antes de qualquer
+`INSERT` (inserir primeiro causava deadlock entre geradores concorrentes).
 
 ## 4. Regras de integridade garantidas pelo banco
 
@@ -268,7 +283,9 @@ Somente inserção; sem endpoint de alteração.
 | Pagamento não duplicado por reenvio | UX `RentalPayments.IdempotencyKey` |
 | Recebimento não repassado duas vezes | UX `(AllocationId, OwnerId, ActiveKey)` |
 | Uma oferta em aberto por finalidade | UX `(PropertyId, OpenKey)` |
-| Uma foto principal por imóvel | UX `MainKey` |
+| Uma foto principal por imóvel | Agregado `Property` sob `FOR UPDATE` no imóvel |
+| Documento único de proprietário/cliente (não excluídos) | UX `DocumentKey` |
+| Código de imóvel único | UX `Properties.Code` |
 | Uma proposta aceita por negociação | UX `AcceptedKey` |
 | Pago ≤ total | CK em `RentalCharges` |
 | Valores e percentuais válidos | CKs diversos |

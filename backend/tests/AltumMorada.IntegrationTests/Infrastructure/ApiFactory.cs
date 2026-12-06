@@ -31,6 +31,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private string _databaseName = "";
 
     public string ConnectionString { get; private set; } = "";
+    /// <summary>Raiz temporária dos uploads (removida ao final).</summary>
+    public string StorageRoot { get; } = Path.Combine(Path.GetTempPath(), $"altum_storage_{Guid.NewGuid():N}");
     // Começa 1 min no passado: testes podem avançar o relógio sem emitir JWT "do futuro" para a validação (que usa o relógio real).
     public FakeTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow.AddMinutes(-1));
 
@@ -72,6 +74,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         if (_container is not null) await _container.DisposeAsync();
+        if (Directory.Exists(StorageRoot)) Directory.Delete(StorageRoot, recursive: true);
         if (_serverConnection is not null)
         {
             await using var conn = new MySqlConnection(_serverConnection);
@@ -91,6 +94,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             ["Auth:SecureCookies"] = "false", // TestServer usa http://localhost
             ["Database:AutoMigrate"] = "false",
             ["Api:EnableDocs"] = "false",
+            ["Storage:Root"] = StorageRoot,
             ["RateLimits:LoginPerMinute"] = "100000",
             ["RateLimits:RefreshPerMinute"] = "100000",
         }));

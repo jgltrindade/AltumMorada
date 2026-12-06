@@ -10,6 +10,7 @@ Toda regra aqui é aplicada no **backend**; o frontend apenas antecipa validaç�
 | `users.manage`, `roles.manage`, `settings.manage` | ✔ | | | |
 | `users.read` (lista de corretores/funcionários) | ✔ | ✔ | | ✔ |
 | `brokers.manage` (cadastro de corretores, ativação) | ✔ | ✔ | | |
+| `records.all` (acesso a todos os registros, sem escopo de atribuição; exigido para atribuir corretores a imóveis) | ✔ | ✔ | | ✔ |
 | `properties.read` | ✔ | ✔ | atribuídos¹ | ✔ |
 | `properties.write`, `offers.write`, `properties.images.write` | ✔ | ✔ | atribuídos¹ | ✔ |
 | `owners.read` / `owners.write` | ✔ | ✔ | leitura restrita² | ✔ |
@@ -36,7 +37,11 @@ Toda regra aqui é aplicada no **backend**; o frontend apenas antecipa validaç�
 
 ¹ Imóveis em que o corretor está em `PropertyBrokers` vigente ou é responsável por uma oferta.
 ² Nome e contato dos proprietários dos imóveis atribuídos; sem documento completo nem dados bancários.
-³ Clientes ligados aos seus leads, negociações, visitas ou contratos.
+³ Clientes ligados aos seus leads, negociações, visitas ou contratos. **Fase 4:** enquanto esses módulos não existem,
+  o vínculo é "clientes cadastrados pelo próprio corretor"; a Fase 5 amplia para leads/negociações/visitas.
+
+O escopo é aplicado na Application (`DataScope`): quem não tem `records.all` só enxerga os registros atribuídos;
+um registro fora do escopo responde **404** (não revela a existência).
 
 A matriz é o *seed* inicial; o administrador pode ajustar permissões dos perfis (exceto remover `users.manage` do último administrador ativo).
 
@@ -59,10 +64,23 @@ A matriz é o *seed* inicial; o administrador pode ajustar permissões dos perfi
   (o contrato continua; a troca de locador é tratada como alteração de partes).
 - Alterações de preço de oferta são auditadas (valor anterior/novo/usuário).
 - Situação "Alugado" exibida no dashboard = existe contrato `Ativo` para o imóvel (derivado, não duplicado).
+- Transições do imóvel: `EmCaptacao → Ativo|Inativo`, `Ativo ↔ Indisponivel`, `Ativo|Indisponivel → Inativo`, `Inativo → EmCaptacao`
+  (reativação). Passar para `Indisponivel` suspende as ofertas `Disponivel`; `Inativo` encerra todas as ofertas em aberto.
+- **Imóvel não é excluído**: o fim do ciclo é `Inativo` (preserva ofertas, vínculos e, nas próximas fases, contratos).
+- Oferta nasce como `Rascunho`; `PublishedAt` é gravado na primeira publicação (`Disponivel`). Situações finais
+  (`Vendida`, `Alugada`, `Encerrada`) não reabrem: para voltar a anunciar, cria-se nova oferta.
+- Corretores do imóvel (`Captador`/`Responsavel`): atribuição por quem tem `records.all`; quem cadastra o imóvel sem
+  `records.all` é atribuído automaticamente como Captador (para continuar enxergando o que cadastrou). Trocas encerram o
+  vínculo anterior (`EndDate`), preservando o histórico.
+- Corretor responsável pela oferta: quem não tem `records.all` só pode indicar a si mesmo.
 
 ### Imagens
-- Formatos: JPEG, PNG, WebP; até 10 MB cada (configurável); até 40 por imóvel.
-- Validação por assinatura binária e decodificação; nome físico gerado; primeira imagem vira principal se não houver.
+- Formatos: JPEG, PNG, WebP; até 10 MB cada; até 40 por imóvel (configuráveis em `SystemSettings["uploads.limits"]`).
+- Um arquivo por requisição (o frontend envia em sequência e reporta falhas individualmente).
+- Tipo determinado pela **assinatura binária e cabeçalho** (dimensões lidas do próprio arquivo); a extensão enviada deve
+  corresponder ao tipo detectado. Não há reprocessamento da imagem (o arquivo é servido como foi enviado, com `nosniff`
+  e CSP restritiva). Nome físico gerado; primeira imagem vira principal se não houver.
+- Imagem repetida no mesmo imóvel (mesmo SHA-256) é recusada (`properties.image_duplicate`).
 - Exclusão de imagem remove o arquivo após o commit da transação; se a principal for excluída, a próxima na ordem assume.
 
 ## 4. Proprietários e clientes
@@ -71,7 +89,10 @@ A matriz é o *seed* inicial; o administrador pode ajustar permissões dos perfi
 - Participação: vínculos vigentes de um imóvel devem somar **100,0000%** quando todos tiverem percentual definido.
   Enquanto houver vínculo sem percentual, o imóvel fica com "composição pendente" e **não** pode ter contrato de locação ativado.
 - Encerrar vínculo de proprietário registra `EndDate` (histórico), não apaga.
-- Cliente: cadastro único por documento. Ao cadastrar com e-mail/telefone já existente, o sistema sugere o registro existente.
+- Cliente: cadastro único por documento. Ao cadastrar com e-mail/telefone já existente, o sistema sugere o registro existente
+  (aviso, não bloqueio). Telefones comparados só pelos dígitos (DDI 55 removido); e-mails em minúsculas.
+- Proprietário com vínculo vigente em imóvel não pode ser excluído (`owners.has_properties`); exclusão é lógica (`DeletedAt`).
+- Sem `owners.bank.read`, os dados bancários não são retornados e, ao salvar, os valores existentes são preservados.
 - Cliente/proprietário com vínculo comercial ou financeiro não pode ser excluído; apenas inativado (exclusão lógica bloqueada se houver contrato ativo).
 
 ## 5. CRM e roleta Round-Robin

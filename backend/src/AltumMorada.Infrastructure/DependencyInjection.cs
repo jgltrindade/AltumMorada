@@ -4,6 +4,7 @@ using AltumMorada.Infrastructure.Persistence;
 using AltumMorada.Infrastructure.Persistence.Interceptors;
 using AltumMorada.Infrastructure.Seeding;
 using AltumMorada.Infrastructure.Security;
+using AltumMorada.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,8 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IAuditLogger, AuditLogger>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.Section));
+        services.AddSingleton<IFileStorage, LocalDiskFileStorage>();
         services.AddScoped<DatabaseSeeder>();
         services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.Section));
         return services;

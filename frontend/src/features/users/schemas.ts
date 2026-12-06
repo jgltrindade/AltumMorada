@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { BRAZIL_STATES } from '@/lib/brazil'
 
 /** Espelha Application/Users/UserDtos.cs. Datas são instantes UTC em ISO 8601. */
 export const roleRefSchema = z.object({ id: z.number(), name: z.string() })
@@ -39,10 +40,7 @@ export type UserDetail = z.infer<typeof userDetailSchema>
 export const userWithTemporaryPasswordSchema = z.object({ user: userDetailSchema, temporaryPassword: z.string() })
 export type UserWithTemporaryPassword = z.infer<typeof userWithTemporaryPasswordSchema>
 
-export const BRAZIL_STATES = [
-  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
-  'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
-] as const
+export { BRAZIL_STATES }
 
 /** Nome do perfil de corretor (SystemRoles.Broker): exige CRECI e UF. */
 export const BROKER_ROLE_NAME = 'Corretor'

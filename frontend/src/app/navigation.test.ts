@@ -13,4 +13,10 @@ describe('visibleNavigation', () => {
     const all = visibleNavigation(['users.read', 'roles.manage']).flatMap((g) => g.items.map((i) => i.label))
     expect(all).toContain('Perfis de acesso')
   })
+
+  it('exibe cadastros conforme as permissões', () => {
+    const groups = visibleNavigation(['properties.read', 'clients.read'])
+    expect(groups.map((g) => g.label)).toEqual(['Geral', 'Cadastros'])
+    expect(groups[1]?.items.map((i) => i.label)).toEqual(['Imóveis', 'Clientes'])
+  })
 })

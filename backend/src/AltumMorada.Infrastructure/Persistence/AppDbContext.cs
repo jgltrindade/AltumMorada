@@ -1,5 +1,8 @@
 using AltumMorada.Application.Abstractions;
+using AltumMorada.Domain.Clients;
 using AltumMorada.Domain.Common;
+using AltumMorada.Domain.Owners;
+using AltumMorada.Domain.Properties;
 using AltumMorada.Domain.Security;
 using AltumMorada.Domain.Settings;
 using AltumMorada.Infrastructure.Persistence.Conventions;
@@ -19,6 +22,16 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
     public DbSet<CodeSequence> CodeSequences => Set<CodeSequence>();
+
+    public DbSet<Owner> Owners => Set<Owner>();
+    public DbSet<Client> Clients => Set<Client>();
+    public DbSet<ClientContact> ClientContacts => Set<ClientContact>();
+    public DbSet<Property> Properties => Set<Property>();
+    public DbSet<Feature> Features => Set<Feature>();
+    public DbSet<PropertyOwner> PropertyOwners => Set<PropertyOwner>();
+    public DbSet<PropertyBroker> PropertyBrokers => Set<PropertyBroker>();
+    public DbSet<PropertyOffer> PropertyOffers => Set<PropertyOffer>();
+    public DbSet<PropertyImage> PropertyImages => Set<PropertyImage>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {

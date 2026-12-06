@@ -1,5 +1,7 @@
 using System.Text.Json;
 using AltumMorada.Application.Abstractions;
+using AltumMorada.Application.Common;
+using AltumMorada.Domain.Properties;
 using AltumMorada.Domain.Security;
 using AltumMorada.Domain.Settings;
 using AltumMorada.Infrastructure.Persistence;
@@ -22,6 +24,8 @@ public sealed class DatabaseSeeder(AppDbContext db, IPasswordHasher hasher, Time
         var newPermissionCodes = await SyncPermissionsAsync(ct);
         await SyncRolesAsync(newPermissionCodes, ct);
         await SeedSettingsAsync(options, now, ct);
+        await SeedFeaturesAsync(ct);
+        await SeedSequencesAsync(ct);
         await db.SaveChangesAsync(ct);
 
         await SeedAdminAsync(options, now, ct);
@@ -29,6 +33,33 @@ public sealed class DatabaseSeeder(AppDbContext db, IPasswordHasher hasher, Time
 
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+    }
+
+    /// <summary>Catálogo inicial de características de imóveis (somente as que ainda não existem).</summary>
+    private async Task SeedFeaturesAsync(CancellationToken ct)
+    {
+        (string Name, FeatureCategory Category)[] catalog =
+        [
+            ("Piscina", FeatureCategory.Lazer), ("Churrasqueira", FeatureCategory.Lazer), ("Academia", FeatureCategory.Lazer),
+            ("Salão de festas", FeatureCategory.Lazer), ("Playground", FeatureCategory.Lazer), ("Quadra esportiva", FeatureCategory.Lazer),
+            ("Espaço gourmet", FeatureCategory.Lazer),
+            ("Portaria 24h", FeatureCategory.Seguranca), ("Câmeras de segurança", FeatureCategory.Seguranca),
+            ("Cerca elétrica", FeatureCategory.Seguranca), ("Condomínio fechado", FeatureCategory.Seguranca),
+            ("Elevador", FeatureCategory.Infraestrutura), ("Gerador", FeatureCategory.Infraestrutura), ("Energia solar", FeatureCategory.Infraestrutura),
+            ("Acessibilidade", FeatureCategory.Infraestrutura), ("Bicicletário", FeatureCategory.Infraestrutura),
+            ("Ar-condicionado", FeatureCategory.Interno), ("Armários embutidos", FeatureCategory.Interno), ("Varanda", FeatureCategory.Interno),
+            ("Varanda gourmet", FeatureCategory.Interno), ("Lavanderia", FeatureCategory.Interno), ("Escritório", FeatureCategory.Interno),
+            ("Quintal", FeatureCategory.Interno), ("Closet", FeatureCategory.Interno), ("Lareira", FeatureCategory.Interno),
+        ];
+        var existing = (await db.Features.Select(f => f.Name).ToListAsync(ct)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, category) in catalog.Where(c => !existing.Contains(c.Name)))
+            db.Features.Add(new Feature(name, category));
+    }
+
+    private async Task SeedSequencesAsync(CancellationToken ct)
+    {
+        var existing = await db.CodeSequences.Select(c => c.Name).ToListAsync(ct);
+        foreach (var name in Sequences.All.Except(existing)) db.CodeSequences.Add(new CodeSequence(name));
     }
 
     private async Task<HashSet<string>> SyncPermissionsAsync(CancellationToken ct)

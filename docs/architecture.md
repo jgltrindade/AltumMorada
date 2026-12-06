@@ -104,11 +104,18 @@ Refresh tokens são armazenados apenas como hash SHA-256. Desativar um usuário 
 
 ## 5. Armazenamento de arquivos
 
-- `IFileStorage` com implementação `LocalDiskFileStorage` (raiz configurável, ex.: `/data/storage`).
-- Nome físico: `{yyyy}/{MM}/{guid}{ext}` — nunca o nome enviado pelo usuário.
-- Validação: lista de extensões permitidas, tamanho máximo, **verificação de assinatura (magic bytes)**, MIME coerente;
-  imagens reprocessadas/medidas para descartar arquivos inválidos; SHA-256 armazenado.
-- Download via `GET /api/documents/{id}/content` com autorização, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`.
+- `IFileStorage` com implementação `LocalDiskFileStorage` (singleton; raiz em `Storage:Root`, variável `STORAGE_ROOT` no
+  Docker = `/data/storage`; em desenvolvimento `storage/` na raiz do repositório). `Resolve` recusa caminhos fora da raiz.
+- Nome físico: `{yyyy}/{MM}/{hex aleatório}{ext}` — nunca o nome enviado pelo usuário (este fica só em `OriginalFileName`).
+- Validação de imagens (`ImageInspector`, Fase 4): assinatura binária + leitura do cabeçalho (PNG `IHDR`, JPEG `SOFn`,
+  WebP `VP8/VP8L/VP8X`) para obter tipo e dimensões; extensão enviada deve coincidir com o tipo detectado; tamanho e
+  quantidade limitados por `SystemSettings["uploads.limits"]`; SHA-256 armazenado e usado contra duplicidade.
+  Sem reprocessamento (ver ADR).
+- Ordem de gravação: arquivo salvo **antes** da transação e removido se o `SaveChanges` falhar; na exclusão, o arquivo é
+  removido **depois** do commit (falha nessa remoção só gera log — arquivo órfão, nunca registro sem arquivo).
+- Download somente pela API: imagens em `GET /api/properties/{id}/images/{imageId}/content` (escopo do imóvel aplicado),
+  com `X-Content-Type-Options: nosniff`, `Cache-Control: private` e `Content-Security-Policy: default-src 'none'`;
+  documentos (Fase 7) em `GET /api/documents/{id}/content` com `Content-Disposition: attachment`.
   O Nginx **não** serve o diretório de storage.
 
 ## 6. Frontend
@@ -136,6 +143,16 @@ Refresh tokens são armazenados apenas como hash SHA-256. Desativar um usuário 
 | Confirmação | `components/feedback/ConfirmDialog.tsx` | Ações sensíveis; fica aberto durante a execução e mostra o erro do servidor |
 | Estados | `components/feedback/States.tsx` | Loader, vazio, erro, acesso negado |
 | Página | `components/page/PageHeader.tsx` | Título, descrição e ações |
+
+Acréscimos da Fase 4:
+
+| Peça | Onde | Uso |
+|---|---|---|
+| Utilitários BR | `lib/brazil.ts`, `lib/format.ts` | CPF/CNPJ, UF, CEP, decimal pt-BR (`parseDecimal`), moeda, percentual, datas civis |
+| Endereço | `features/shared/address.ts`, `components/form/AddressFields.tsx` | Esquema e campos reutilizados por imóvel, proprietário e cliente |
+| Enums de imóveis | `features/shared/real-estate.ts` | Tipos, situações, transições permitidas e rótulos (espelham o domínio) |
+| Abas | `components/ui/tabs.tsx` | Detalhe do imóvel (`/imoveis/:id?aba=…`, aba na URL) |
+| Upload | `services/http.ts` (corpo `FormData`) | Galeria: um arquivo por requisição, envio sequencial |
 
 Regras: páginas de módulo carregadas sob demanda (`lazy` no router); formulários de edição carregam o detalhe com
 `refetchOnWindowFocus: false` e enviam `version` — em 409 o formulário recarrega os dados e avisa o usuário.
@@ -180,3 +197,13 @@ Os testes rodam no **Microsoft.Testing.Platform** (`global.json`), exigido pelo 
 | 2026-12-05 | Configuração do MySQL por argumentos de linha de comando no Compose | `.cnf` montado (ignorado pelo MySQL quando o arquivo é gravável por todos, caso do Windows) |
 | 2026-12-05 | Filtros e paginação de listas na URL | Estado local (perdido ao recarregar, não compartilhável) |
 | 2026-12-05 | Alteração de permissões de perfil vale na próxima renovação do access token (≤ 15 min) | Revalidar permissões no banco a cada requisição (custo; o `SessionValidator` já cobre usuário inativo e sessão revogada) |
+| 2026-12-05 | Escopo de dados pela permissão `records.all` + `DataScope` na Application (fora do escopo → 404) | Escopo fixo por nome de perfil (quebra quando o admin ajusta perfis); filtro só no frontend |
+| 2026-12-05 | Endereço como tipo complexo do EF (`ComplexProperty`), colunas na própria tabela | Tabela `Addresses` compartilhada (joins e órfãos); owned type (chave sombra, semântica de entidade) |
+| 2026-12-05 | Imagens validadas por assinatura + cabeçalho, sem reprocessamento | Decodificar/reencodar com biblioteca de imagem (dependência pesada, licença; servimos com `nosniff` + CSP restritiva) |
+| 2026-12-05 | Upload de um arquivo por requisição | Multipart com vários arquivos (falha parcial difícil de reportar; limite de corpo maior) |
+| 2026-12-05 | Sequências de código criadas pelo seed; `CodeGenerator` bloqueia antes de inserir | `INSERT IGNORE` + `SELECT … FOR UPDATE` (deadlock entre geradores concorrentes) |
+| 2026-12-05 | Enums serializados como texto no JSON (`JsonStringEnumConverter`) | Números (contrato frágil entre front e back; enums já são texto no banco) |
+| 2026-12-05 | Imóvel sem exclusão: fim de ciclo é `Inativo` (reativável para `EmCaptacao`) | Exclusão lógica (perderia o vínculo com ofertas/contratos/repasses das próximas fases) |
+| 2026-12-05 | Alteração em coleção filha (oferta, imagem, vínculo) incrementa a `Version` do imóvel | Versão só na raiz alterada diretamente (edições concorrentes do agregado passariam sem conflito) |
+| 2026-12-05 | Atribuição de corretores a imóveis exige `records.all` (Admin, Gerente, Assistente); `brokers.manage` fica para o cadastro de corretores | Nova permissão só para atribuição (granularidade sem demanda no MVP) |
+| 2026-12-05 | Testes de integração da Fase 4 usam o perfil Gerente | Administrador (o teste do "último administrador" desativa os demais e causava 401 intermitente em paralelo) |

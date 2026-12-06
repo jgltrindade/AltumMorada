@@ -1,4 +1,7 @@
+using AltumMorada.Domain.Clients;
 using AltumMorada.Domain.Common;
+using AltumMorada.Domain.Owners;
+using AltumMorada.Domain.Properties;
 using AltumMorada.Domain.Security;
 using AltumMorada.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +24,16 @@ public interface IAppDbContext
     DbSet<AuditLog> AuditLogs { get; }
     DbSet<SystemSetting> SystemSettings { get; }
     DbSet<CodeSequence> CodeSequences { get; }
+
+    DbSet<Owner> Owners { get; }
+    DbSet<Client> Clients { get; }
+    DbSet<ClientContact> ClientContacts { get; }
+    DbSet<Property> Properties { get; }
+    DbSet<Feature> Features { get; }
+    DbSet<PropertyOwner> PropertyOwners { get; }
+    DbSet<PropertyBroker> PropertyBrokers { get; }
+    DbSet<PropertyOffer> PropertyOffers { get; }
+    DbSet<PropertyImage> PropertyImages { get; }
 
     DatabaseFacade Database { get; }
 

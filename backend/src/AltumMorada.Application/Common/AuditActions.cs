@@ -14,4 +14,11 @@ public static class AuditActions
     public const string UserActivated = "UserActivated";
     public const string UserDeactivated = "UserDeactivated";
     public const string RolePermissionsChanged = "RolePermissionsChanged";
+    public const string Delete = "Delete";
+    public const string StatusChanged = "StatusChanged";
+    public const string PriceChanged = "PriceChanged";
+    public const string OwnersChanged = "OwnersChanged";
+    public const string BrokersChanged = "BrokersChanged";
+    public const string ImageAdded = "ImageAdded";
+    public const string ImageRemoved = "ImageRemoved";
 }

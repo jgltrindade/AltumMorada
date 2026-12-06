@@ -25,3 +25,32 @@ export function initials(name: string): string {
   const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : ''
   return (first + last).toUpperCase() || '?'
 }
+
+const currencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+const numberFormatter = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
+
+export function formatCurrency(value: number | null | undefined): string {
+  return value === null || value === undefined ? '—' : currencyFormatter.format(value)
+}
+
+export function formatNumber(value: number | null | undefined, maxDecimals = 2): string {
+  if (value === null || value === undefined) return '—'
+  return maxDecimals === 2 ? numberFormatter.format(value) : value.toLocaleString('pt-BR', { maximumFractionDigits: maxDecimals })
+}
+
+export function formatPercent(value: number | null | undefined): string {
+  return value === null || value === undefined ? 'a definir' : `${value.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}%`
+}
+
+/** Datas civis (DateOnly, "aaaa-mm-dd") exibidas sem conversão de fuso. */
+export function formatDate(isoDate: string | null | undefined): string {
+  if (!isoDate) return '—'
+  const [y, m, d] = isoDate.slice(0, 10).split('-')
+  return y && m && d ? `${d}/${m}/${y}` : '—'
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
+  return `${(bytes / 1024 / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`
+}

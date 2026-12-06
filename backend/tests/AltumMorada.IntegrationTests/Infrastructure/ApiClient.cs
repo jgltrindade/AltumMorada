@@ -44,6 +44,20 @@ public sealed class ApiClient(HttpClient http) : IDisposable
         return response;
     }
 
+    /// <summary>Envia um arquivo em multipart/form-data (campo "file"), com CSRF e cookies como os demais.</summary>
+    public async Task<HttpResponseMessage> UploadAsync(string url, byte[] content, string fileName, string contentType = "application/octet-stream")
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, url);
+        var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
+        form.Add(file, "file", fileName);
+        request.Content = form;
+        if (Cookies.Count > 0) request.Headers.Add("Cookie", string.Join("; ", Cookies.Select(c => $"{c.Key}={c.Value}")));
+        if (SendCsrfHeader && Cookies.TryGetValue("am_csrf", out var csrf)) request.Headers.Add("X-CSRF-Token", csrf);
+        return await http.SendAsync(request);
+    }
+
     public Task<HttpResponseMessage> GetAsync(string url) => SendAsync(HttpMethod.Get, url);
     public Task<HttpResponseMessage> PostAsync(string url, object? body = null) => SendAsync(HttpMethod.Post, url, body);
     public Task<HttpResponseMessage> PutAsync(string url, object body) => SendAsync(HttpMethod.Put, url, body);

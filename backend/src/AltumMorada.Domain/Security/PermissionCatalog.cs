@@ -16,6 +16,8 @@ public static class Permissions
     public const string SettingsManage = "settings.manage";
     public const string BrokersManage = "brokers.manage";
     public const string AuditRead = "audit.read";
+    /// <summary>Sem esta permissão, o usuário só vê os registros atribuídos a ele (escopo do corretor).</summary>
+    public const string RecordsAll = "records.all";
 
     // Imóveis
     public const string PropertiesRead = "properties.read";
@@ -76,6 +78,7 @@ public static class Permissions
         new(SettingsManage, "Administração", "Alterar configurações do sistema"),
         new(BrokersManage, "Administração", "Cadastrar e ativar/desativar corretores"),
         new(AuditRead, "Administração", "Consultar trilha de auditoria"),
+        new(RecordsAll, "Administração", "Acessar todos os registros (sem esta permissão, apenas os atribuídos ao usuário)"),
 
         new(PropertiesRead, "Imóveis", "Consultar imóveis"),
         new(PropertiesWrite, "Imóveis", "Cadastrar e alterar imóveis"),
@@ -164,7 +167,7 @@ public static class SystemRoles
 
         string[] assistant =
         [
-            Permissions.UsersRead,
+            Permissions.UsersRead, Permissions.RecordsAll,
             Permissions.PropertiesRead, Permissions.PropertiesWrite, Permissions.OffersWrite, Permissions.PropertyImagesWrite,
             Permissions.OwnersRead, Permissions.OwnersWrite, Permissions.ClientsRead, Permissions.ClientsWrite,
             Permissions.LeadsRead, Permissions.LeadsWrite, Permissions.PresenceQrDisplay,

@@ -33,6 +33,8 @@ public static class AltumEnvironment
         var values = new Dictionary<string, string?>();
         foreach (var (env, key) in Map)
             if (Get(env) is { } value) values[key] = value;
+        // STORAGE_ROOT do .env é o caminho dentro do contêiner (/data/storage); fora dele, usa Storage:Root do appsettings.
+        if (Environment.GetEnvironmentVariable("STORAGE_ROOT") is not { Length: > 0 }) values.Remove("Storage:Root");
 
         if (string.IsNullOrEmpty(configuration.GetConnectionString("Default")) && Get("MYSQL_PASSWORD") is { } password)
         {

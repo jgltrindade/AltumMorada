@@ -52,7 +52,9 @@ internal sealed class AuditableEntityInterceptor(ICurrentUser currentUser, TimeP
         }
     }
 
+    // Propriedades complexas (ex.: Address) não aparecem em entry.Properties.
     private static bool HasVersionedChanges(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry) =>
+        entry.ComplexProperties.Any(c => c.IsModified) ||
         entry.Properties.Any(p => p.IsModified &&
             p.Metadata.PropertyInfo?.IsDefined(typeof(NotVersionedAttribute), inherit: true) != true &&
             p.Metadata.Name is not (nameof(IAuditable.UpdatedAt) or nameof(IAuditable.UpdatedById) or nameof(IVersioned.Version)));

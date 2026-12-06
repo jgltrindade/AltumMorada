@@ -1,4 +1,8 @@
 using AltumMorada.Application.Auth;
+using AltumMorada.Application.Clients;
+using AltumMorada.Application.Common;
+using AltumMorada.Application.Owners;
+using AltumMorada.Application.Properties;
 using AltumMorada.Application.Roles;
 using AltumMorada.Application.Users;
 using FluentValidation;
@@ -14,6 +18,14 @@ public static class DependencyInjection
         services.AddScoped<AuthService>();
         services.AddScoped<UserAdminService>();
         services.AddScoped<RoleService>();
+        services.AddScoped<DataScope>();
+        services.AddScoped<CodeGenerator>();
+        services.AddScoped<OwnerService>();
+        services.AddScoped<ClientService>();
+        services.AddScoped<PropertyService>();
+        services.AddScoped<PropertyOfferService>();
+        services.AddScoped<PropertyImageService>();
+        services.AddScoped<LookupService>();
         return services;
     }
 }
