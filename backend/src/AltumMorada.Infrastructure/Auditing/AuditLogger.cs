@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using AltumMorada.Application.Abstractions;
 using AltumMorada.Domain.Common;
 using AltumMorada.Infrastructure.Persistence;
@@ -15,7 +16,8 @@ internal sealed class AuditLogger(AppDbContext db, ICurrentUser currentUser, Tim
     private static readonly string[] SensitiveFragments =
         ["password", "senha", "token", "hash", "secret", "bankaccount", "pixkey", "conta"];
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    // Enums como texto, como no banco e na API (convenção do projeto).
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     public void Log(string action, string entityType, string? entityId, string? summary, object? changes = null)
     {

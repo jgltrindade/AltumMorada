@@ -10,7 +10,7 @@ Gestão imobiliária **single-company** (sem multi-tenancy/SaaS), servidor local
 
 ## Fase atual
 
-**Fase 6 concluída (contratos, cobranças, pagamentos, reajustes, repasses, ocorrências e manutenções).** Próxima: Fase 7 — Administração (dashboard com agregações no banco, relatórios previsto/vencido/recebido/repassado, documentos — inclusive anexos de garantia —, consulta de auditoria, configurações).
+**Fase 7 concluída (dashboard, relatórios, documentos, auditoria e configurações).** Próxima: Fase 8 — Validação (revisão de segurança, testes E2E dos fluxos essenciais, backup + restauração testados em outro ambiente, documentação final, implantação local, uso simultâneo).
 Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` §7.
 
 ## Arquitetura (resumo)

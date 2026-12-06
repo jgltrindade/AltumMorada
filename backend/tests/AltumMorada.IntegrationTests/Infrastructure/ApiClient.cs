@@ -45,10 +45,16 @@ public sealed class ApiClient(HttpClient http) : IDisposable
     }
 
     /// <summary>Envia um arquivo em multipart/form-data (campo "file"), com CSRF e cookies como os demais.</summary>
-    public async Task<HttpResponseMessage> UploadAsync(string url, byte[] content, string fileName, string contentType = "application/octet-stream")
+    public Task<HttpResponseMessage> UploadAsync(string url, byte[] content, string fileName, string contentType = "application/octet-stream") =>
+        UploadAsync(url, content, fileName, new Dictionary<string, string>(), contentType);
+
+    /// <summary>Multipart com campos de formulário adicionais (ex.: target, targetId, category).</summary>
+    public async Task<HttpResponseMessage> UploadAsync(string url, byte[] content, string fileName, IReadOnlyDictionary<string, string> fields,
+        string contentType = "application/octet-stream")
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, url);
         var form = new MultipartFormDataContent();
+        foreach (var (name, value) in fields) form.Add(new StringContent(value), name);
         var file = new ByteArrayContent(content);
         file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(contentType);
         form.Add(file, "file", fileName);

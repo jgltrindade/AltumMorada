@@ -50,4 +50,12 @@ public static class TestData
         RandomNumberGenerator.Fill(d.AsSpan(33));
         return d;
     }
+
+    /// <summary>PDF mínimo (cabeçalho e marcador final) com conteúdo aleatório.</summary>
+    public static byte[] Pdf()
+    {
+        var body = new byte[256];
+        RandomNumberGenerator.Fill(body);
+        return [.. "%PDF-1.7\n"u8.ToArray(), .. body, .. "\n%%EOF\n"u8.ToArray()];
+    }
 }

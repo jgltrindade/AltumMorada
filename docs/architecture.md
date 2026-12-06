@@ -115,7 +115,10 @@ Refresh tokens são armazenados apenas como hash SHA-256. Desativar um usuário 
   removido **depois** do commit (falha nessa remoção só gera log — arquivo órfão, nunca registro sem arquivo).
 - Download somente pela API: imagens em `GET /api/properties/{id}/images/{imageId}/content` (escopo do imóvel aplicado),
   com `X-Content-Type-Options: nosniff`, `Cache-Control: private` e `Content-Security-Policy: default-src 'none'`;
-  documentos (Fase 7) em `GET /api/documents/{id}/content` com `Content-Disposition: attachment`.
+  documentos (Fase 7) em `GET /api/documents/{id}/content` com `Content-Disposition: attachment`, `Cache-Control:
+  private, no-store` e CSP `default-src 'none'; sandbox`. Documentos validados pelo `DocumentInspector` (assinatura de
+  PDF/JPG/PNG/WebP + extensão coerente). No frontend, `apiDownload` baixa como `Blob` (com renovação de sessão em 401)
+  e `saveBlob` salva com o nome do `Content-Disposition`.
   O Nginx **não** serve o diretório de storage.
 
 ## 6. Frontend
@@ -241,3 +244,16 @@ Os testes rodam no **Microsoft.Testing.Platform** (`global.json`), exigido pelo 
 | 2026-12-05 | Alteração em coleção filha (oferta, imagem, vínculo) incrementa a `Version` do imóvel | Versão só na raiz alterada diretamente (edições concorrentes do agregado passariam sem conflito) |
 | 2026-12-05 | Atribuição de corretores a imóveis exige `records.all` (Admin, Gerente, Assistente); `brokers.manage` fica para o cadastro de corretores | Nova permissão só para atribuição (granularidade sem demanda no MVP) |
 | 2026-12-05 | Testes de integração da Fase 4 usam o perfil Gerente | Administrador (o teste do "último administrador" desativa os demais e causava 401 intermitente em paralelo) |
+| 2026-12-06 | `GET /api/dashboard` exige só autenticação: cada seção é calculada apenas com a permissão do módulo (sem ela, `null`) e no escopo do usuário | Permissão `dashboard.read` (todo perfil teria, sem ganho); um endpoint por seção (várias requisições no carregamento) |
+| 2026-12-06 | Relatórios: agregação diária no banco (`GROUP BY` na data) consolidada por mês na Application; visão mensal ≤ 24 meses, listas ≤ 366 dias e paginadas | `GROUP BY` ano/mês no SQL (tradução de `DateOnly.Year/Month` instável no provedor Oracle); período livre (consultas sem limite) |
+| 2026-12-06 | Taxa de administração do relatório = a apurada nos repasses ativos, pela data do recebimento de origem | Recalcular pelo percentual do contrato (divergiria do que foi efetivamente retido no repasse) |
+| 2026-12-06 | Documentos: exclusão lógica, arquivo mantido no storage; remoção só por quem enviou ou com `records.all` | Exclusão física (perde evidência de contrato/garantia; a auditoria apontaria para nada); qualquer usuário com `documents.write` |
+| 2026-12-06 | Documento herda a autorização do registro de destino (permissão do módulo → 403; escopo → 404); download auditado (`DocumentDownloaded`) | Permissão só de documentos (corretor veria documentos de contratos fora da carteira); auditar só upload/remoção |
+| 2026-12-06 | Documentos aceitos: PDF, JPG, PNG e WebP por assinatura binária + extensão coerente | Office/ZIP (macros e conteúdo ativo; validar exigiria biblioteca própria) |
+| 2026-12-06 | Configurações com concorrência otimista: o cliente devolve o `updatedAt` lido; o servidor compara sob `FOR UPDATE` na chave → 409 `concurrency` | Última gravação vence (sobrescrita silenciosa); coluna de versão própria em `SystemSettings` |
+| 2026-12-06 | Limite de upload configurável até 24 MB (Nginx `client_max_body_size 25m`) | Limite livre (acima de 25 MB o Nginx devolveria 413 sem mensagem de negócio) |
+| 2026-12-06 | `GET /api/settings/company` aberto a usuários autenticados (cabeçalho de impressão do demonstrativo de repasse) | Exigir `settings.manage` (o operador financeiro não imprimiria com os dados da empresa) |
+| 2026-12-06 | `Changes` da auditoria serializa enums como texto | Números (ilegíveis na consulta e frágeis se a ordem do enum mudar) |
+| 2026-12-06 | Atividade recente do dashboard vem da auditoria, filtrada pelo escopo e sem login/logout/downloads | Tabela de eventos própria (duplicaria a auditoria) |
+| 2026-12-06 | Item de menu/rota aceita lista de permissões (qualquer uma): "Relatórios" com `reports.financial` ou `reports.commercial` | Dois itens de menu (Relatórios financeiros/comerciais) |
+| 2026-12-06 | Sessões e acesso do usuário saem do painel para `/conta` (menu do usuário) | Manter no painel (o painel passou a ser de indicadores) |

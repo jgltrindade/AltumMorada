@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, apiRequest } from './http'
+import { ApiError, apiRequest, fileNameFromDisposition } from './http'
 
 type Call = { url: string; init: RequestInit | undefined }
 
@@ -86,5 +86,13 @@ describe('apiRequest', () => {
     const error = (await apiRequest('/api/x').catch((e: unknown) => e)) as ApiError
     expect(error.status).toBe(0)
     expect(error.message).toMatch(/conectar ao servidor/)
+  })
+})
+
+describe('fileNameFromDisposition', () => {
+  it('prefere filename* em UTF-8 e aceita o filename simples', () => {
+    expect(fileNameFromDisposition("attachment; filename=\"Laudo tecnico.pdf\"; filename*=UTF-8''Laudo%20t%C3%A9cnico.pdf")).toBe('Laudo técnico.pdf')
+    expect(fileNameFromDisposition('attachment; filename=contrato.pdf')).toBe('contrato.pdf')
+    expect(fileNameFromDisposition(null)).toBeNull()
   })
 })

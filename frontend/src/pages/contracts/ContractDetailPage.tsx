@@ -1,3 +1,4 @@
+import { DocumentsCard, DocumentsDialogButton } from '@/features/documents/components/Documents'
 import { ArrowLeft, Ban, CheckCircle2, ChevronDown, FilePlus2, Loader2, Pause, Pencil, Play, Plus, Send, ShieldPlus, Trash2, Undo2, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -290,6 +291,10 @@ function ContractView({ c }: { c: ContractDetail }) {
         <GuaranteesCard c={c} canWrite={canWrite && !terminated} onAdd={() => setDialog('guarantee')} />
       </div>
 
+      <div className="mt-4">
+        <DocumentsCard target="Contrato" targetId={c.id} defaultCategory="Contrato" description="Contrato assinado, aditivos, vistorias e laudos." />
+      </div>
+
       <Tabs defaultValue="charges" className="mt-6">
         <TabsList>
           <TabsTrigger value="charges">Cobranças</TabsTrigger>
@@ -381,6 +386,13 @@ function GuaranteesCard({ c, canWrite, onAdd }: { c: ContractDetail; canWrite: b
                 {g.validTo ? ` a ${formatDate(g.validTo)}` : ''}
               </div>
               {g.expiresSoon && g.status === 'Vigente' && <p className="mt-1 text-xs text-destructive">Vence nos próximos 30 dias.</p>}
+              <DocumentsDialogButton
+                target="Garantia"
+                targetId={g.id}
+                defaultCategory="Apolice"
+                label="Anexos"
+                dialogTitle={`Anexos da garantia · ${GUARANTEE_TYPE_LABEL[g.type]}`}
+              />
               {canWrite && g.status === 'Vigente' && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

@@ -1,3 +1,4 @@
+import { DocumentsCard } from '@/features/documents/components/Documents'
 import { ArrowLeft, ArrowRightLeft, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -152,6 +153,10 @@ function MaintenanceView({ m }: { m: MaintenanceDetail }) {
             </ol>
           </CardContent>
         </Card>
+      </div>
+
+      <div className="mt-4">
+        <DocumentsCard target="Manutencao" targetId={m.id} description="Orçamentos, notas fiscais e fotos do serviço." />
       </div>
 
       {editing && <MaintenanceFormDialog maintenance={m} onClose={() => setEditing(false)} />}

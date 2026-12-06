@@ -273,7 +273,9 @@ ativos (validado na Application sob o bloqueio do contrato).
 **Documents** `Id, Title, Category (Contrato, Identificacao, Comprovante, Matricula, Laudo, Vistoria, Apolice, Outro),
 StorageKey, OriginalFileName, ContentType, SizeBytes, Sha256, PropertyId NULL, OwnerId NULL, ClientId NULL,
 RentalContractId NULL, NegotiationId NULL, RentalGuaranteeId NULL, MaintenanceRequestId NULL (todas FK),
-DeletedAt, auditoria`. CK: exatamente uma das FKs preenchida.
+DeletedAt, DeletedById, auditoria`. Criada na migration `Documents` (Fase 7). CK `CK_Documents_Target`: exatamente uma
+das FKs preenchida; CK `CK_Documents_Size`: `SizeBytes > 0`; UX `UX_Documents_StorageKey`; índice em cada FK de destino.
+`Sha256` CHAR(64) (duplicidade verificada por registro na Application). Exclusão só lógica.
 
 **AuditLogs** `Id, OccurredAt, UserId NULL, UserName, Action (Create, Update, Delete, Login, Logout, PaymentRegistered,
 PaymentReversed, AdjustmentApproved, TransferApproved, …), EntityType, EntityId, Summary, Changes JSON (antes/depois,
@@ -282,7 +284,8 @@ Somente inserção; sem endpoint de alteração.
 
 **SystemSettings** `Key (PK), Value JSON, UpdatedAt, UpdatedById` — ex.: `company.profile`, `presence.validityHours` (5),
 `presence.qrTtlMinutes` (5), `presence.publicBaseUrl`, `rentals.defaults` (multa, juros, taxa de administração),
-`uploads.limits`.
+`uploads.limits`. `company.profile` (Fase 7): `{ name, legalName, cnpj, creci, phone, email, address }`. Alterações
+pela tela de configurações bloqueiam a linha da chave (`FOR UPDATE`) e comparam `UpdatedAt` (concorrência otimista).
 
 **CodeSequences** `Name (PK: property, negotiation, contract, transfer, maintenance), NextValue BIGINT` (o contrato usa o ano
 da criação só no texto do código; a sequência não reinicia) — incrementado com `FOR UPDATE`.

@@ -10,6 +10,10 @@ public static class BusinessClock
 
     public static DateTime UtcNow(this TimeProvider clock) => clock.GetUtcNow().UtcDateTime;
 
+    /// <summary>Instante UTC da meia-noite (America/Sao_Paulo) da data civil: limite inferior para filtrar colunas DateTime por dia.</summary>
+    public static DateTime StartOfDayUtc(DateOnly date) =>
+        TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(date.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified), Zone);
+
     /// <summary>Horário local de negócio (para textos como notas e avisos).</summary>
     public static DateTime ToBusinessTime(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);

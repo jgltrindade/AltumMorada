@@ -2,6 +2,7 @@ using AltumMorada.Application.Abstractions;
 using AltumMorada.Domain.Clients;
 using AltumMorada.Domain.Commercial;
 using AltumMorada.Domain.Common;
+using AltumMorada.Domain.Documents;
 using AltumMorada.Domain.Owners;
 using AltumMorada.Domain.Properties;
 using AltumMorada.Domain.Rentals;
@@ -61,6 +62,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<RentalOccurrence> RentalOccurrences => Set<RentalOccurrence>();
     public DbSet<MaintenanceRequest> MaintenanceRequests => Set<MaintenanceRequest>();
     public DbSet<MaintenanceRequestEvent> MaintenanceRequestEvents => Set<MaintenanceRequestEvent>();
+    public DbSet<Document> Documents => Set<Document>();
 
     public void ClearChangeTracker() => ChangeTracker.Clear();
 

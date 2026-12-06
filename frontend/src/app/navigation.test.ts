@@ -35,4 +35,12 @@ describe('visibleNavigation', () => {
     const leads = visibleNavigation(['leads.read']).find((g) => g.label === 'Comercial')
     expect(leads?.items.map((i) => i.label)).toEqual(['Leads', 'Roleta'])
   })
+
+  it('exibe relatórios com qualquer permissão de relatório e a administração da Fase 7', () => {
+    const broker = visibleNavigation(['reports.commercial'])
+    expect(broker[0]?.items.map((i) => i.label)).toEqual(['Início', 'Relatórios'])
+    expect(visibleNavigation(['reports.financial'])[0]?.items.map((i) => i.label)).toContain('Relatórios')
+    const admin = visibleNavigation(['audit.read', 'settings.manage']).find((g) => g.label === 'Administração')
+    expect(admin?.items.map((i) => i.label)).toEqual(['Auditoria', 'Configurações'])
+  })
 })

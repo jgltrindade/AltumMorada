@@ -1,4 +1,4 @@
-import { ChevronsUpDown, KeyRound, Loader2, LogOut } from 'lucide-react'
+import { ChevronsUpDown, KeyRound, Loader2, LogOut, UserRound } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -49,6 +49,11 @@ export function UserMenu() {
           <span className="truncate text-xs text-muted-foreground">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/conta">
+            <UserRound /> Minha conta
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/alterar-senha">
             <KeyRound /> Alterar senha

@@ -112,6 +112,19 @@ export const router = createBrowserRouter([
               { path: '/manutencoes/:id', lazy: () => import('@/pages/maintenance/MaintenanceDetailPage').then((m) => ({ Component: m.MaintenanceDetailPage })) },
             ],
           },
+          { path: '/conta', lazy: () => import('@/pages/account/AccountPage').then((m) => ({ Component: m.AccountPage })) },
+          {
+            element: <RequirePermission permission={['reports.financial', 'reports.commercial']} />,
+            children: [{ path: '/relatorios', lazy: () => import('@/pages/reports/ReportsPage').then((m) => ({ Component: m.ReportsPage })) }],
+          },
+          {
+            element: <RequirePermission permission="audit.read" />,
+            children: [{ path: '/auditoria', lazy: () => import('@/pages/audit/AuditPage').then((m) => ({ Component: m.AuditPage })) }],
+          },
+          {
+            element: <RequirePermission permission="settings.manage" />,
+            children: [{ path: '/configuracoes', lazy: () => import('@/pages/settings/SettingsPage').then((m) => ({ Component: m.SettingsPage })) }],
+          },
           {
             element: <RequirePermission permission="users.read" />,
             children: [{ path: '/usuarios', lazy: () => import('@/pages/users/UsersPage').then((m) => ({ Component: m.UsersPage })) }],

@@ -1,3 +1,4 @@
+import { DocumentsCard } from '@/features/documents/components/Documents'
 import { ArrowLeft, ArrowRightLeft, BadgeCheck, CalendarPlus, ChevronDown, FilePlus2, FileSignature, Loader2, MoreHorizontal, Pencil } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -183,6 +184,8 @@ function NegotiationView({ n }: { n: NegotiationDetail }) {
               <VisitList visits={n.visits} canWrite={canVisit} seesAll={seesAll} showNegotiation={false} />
             )}
           </section>
+
+          <DocumentsCard target="Negociacao" targetId={n.id} description="Propostas assinadas, comprovantes e documentos das partes." />
         </div>
 
         <Card className="h-fit">

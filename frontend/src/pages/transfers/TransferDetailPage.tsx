@@ -1,3 +1,5 @@
+import { useCompanyProfile } from '@/features/settings/hooks'
+import { formatDocument } from '@/lib/brazil'
 import { ArrowLeft, Ban, Banknote, Check, MinusCircle, Printer, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -51,6 +53,7 @@ function TransferView({ t }: { t: TransferDetail }) {
           <ArrowLeft /> Repasses
         </Link>
       </Button>
+      <CompanyPrintHeader />
       <PageHeader
         title={`Repasse ${t.code}`}
         description={
@@ -269,6 +272,21 @@ function Row({ label, value, strong = false }: { label: string; value: string; s
     <div className="flex justify-between gap-2">
       <dt className={strong ? 'font-medium' : 'text-muted-foreground'}>{label}</dt>
       <dd className={`tabular-nums ${strong ? 'text-base font-semibold' : ''}`}>{value}</dd>
+    </div>
+  )
+}
+
+/** Cabeçalho institucional só na impressão do extrato (dados de Configurações > Dados da empresa). */
+function CompanyPrintHeader() {
+  const company = useCompanyProfile()
+  if (!company.data) return null
+  const c = company.data
+  const line = [c.cnpj ? `CNPJ ${formatDocument(c.cnpj)}` : null, c.creci ? `CRECI ${c.creci}` : null, c.phone, c.email].filter(Boolean).join(' · ')
+  return (
+    <div className="mb-4 hidden border-b pb-3 print:block">
+      <div className="text-lg font-semibold">{c.legalName ?? c.name}</div>
+      {line && <div className="text-xs">{line}</div>}
+      {c.address && <div className="text-xs">{c.address}</div>}
     </div>
   )
 }

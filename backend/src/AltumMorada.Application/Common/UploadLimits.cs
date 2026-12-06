@@ -11,6 +11,7 @@ public sealed record UploadLimits(int MaxImageMb, int MaxDocumentMb, int MaxImag
     public static readonly UploadLimits Default = new(10, 20, 40);
 
     public long MaxImageBytes => MaxImageMb * 1024L * 1024L;
+    public long MaxDocumentBytes => MaxDocumentMb * 1024L * 1024L;
 
     public static async Task<UploadLimits> LoadAsync(IAppDbContext db, CancellationToken ct)
     {

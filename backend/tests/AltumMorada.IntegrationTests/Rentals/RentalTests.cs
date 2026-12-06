@@ -13,74 +13,8 @@ namespace AltumMorada.IntegrationTests.Rentals;
 /// Locações: contratos, cobranças, pagamentos, reajustes e repasses contra MySQL real. Cada teste cria imóvel, partes e
 /// contrato próprios e filtra gerações/cálculos pelo próprio contrato (o banco é compartilhado com os demais testes).
 /// </summary>
-public class RentalTests(ApiFactory factory) : CommercialTestBase(factory)
+public class RentalTests(ApiFactory factory) : RentalTestBase(factory)
 {
-    private sealed record RentalSetup(long PropertyId, long OfferId, long OwnerA, long OwnerB, long TenantId);
-
-    private DateOnly Today => Factory.Clock.Today();
-    private static DateOnly MonthStart(DateOnly d) => new(d.Year, d.Month, 1);
-    private static string D(DateOnly d) => d.ToString("yyyy-MM-dd");
-
-    /// <summary>Imóvel ativo com proprietários 60/40 e oferta de locação disponível, mais um cliente locatário.</summary>
-    private async Task<RentalSetup> SetupAsync(ApiClient manager, decimal price = 2000m)
-    {
-        var a = Id(await CreateOwnerAsync(manager));
-        var b = Id(await CreateOwnerAsync(manager));
-        var property = await CreatePropertyAsync(manager, "Apartamento para locação");
-        var id = Id(property);
-        var withOwners = await OkJsonAsync(await manager.PutAsync($"/api/properties/{id}/owners", new
-        {
-            owners = new[] { new { ownerId = a, sharePercent = (decimal?)60m }, new { ownerId = b, sharePercent = (decimal?)40m } },
-            version = Ver(property),
-        }));
-        await OkJsonAsync(await manager.PostAsync($"/api/properties/{id}/status", new { status = "Ativo", version = Ver(withOwners) }));
-        var offer = await OkJsonAsync(await manager.PostAsync($"/api/properties/{id}/offers", new { purpose = "Locacao", price }));
-        await OkJsonAsync(await manager.PostAsync($"/api/properties/{id}/offers/{Id(offer)}/status", new { status = "Disponivel", version = Ver(offer) }));
-        var tenant = await CreateClientAsync(manager, name: "Locatário");
-        return new RentalSetup(id, Id(offer), a, b, Id(tenant));
-    }
-
-    private static object ContractBody(RentalSetup s, DateOnly start, DateOnly end, decimal rent = 2000m, long? brokerId = null, long? negotiationId = null,
-        decimal? condo = null, int? version = null) => new
-    {
-        propertyId = s.PropertyId,
-        offerId = s.OfferId,
-        negotiationId,
-        brokerId,
-        startDate = D(start),
-        endDate = D(end),
-        initialRent = rent,
-        dueDay = 10,
-        adjustmentIndexId = 1,
-        adjustmentPeriodMonths = 12,
-        adminFeePercent = 10m,
-        proRata = true,
-        tenantPaysCondo = condo is not null,
-        tenantPaysIptu = false,
-        condoAmount = condo,
-        parties = new object[]
-        {
-            new { role = "Locador", ownerId = s.OwnerA, sharePercent = 60m, isPrimary = true },
-            new { role = "Locador", ownerId = s.OwnerB, sharePercent = 40m, isPrimary = false },
-            new { role = "Locatario", clientId = s.TenantId, isPrimary = true },
-        },
-        version,
-    };
-
-    /// <summary>Contrato ativo (sem garantia registrada como "sem garantia").</summary>
-    private async Task<JsonNode> ActiveContractAsync(ApiClient manager, RentalSetup s, DateOnly start, DateOnly end, decimal rent = 2000m, decimal? condo = null)
-    {
-        var draft = await OkJsonAsync(await manager.PostAsync("/api/contracts", ContractBody(s, start, end, rent, condo: condo)), HttpStatusCode.Created);
-        var id = Id(draft);
-        var guaranteed = await OkJsonAsync(await manager.PostAsync($"/api/contracts/{id}/guarantees",
-            new { type = "SemGarantia", validFrom = D(start), version = Ver(draft) }));
-        var waiting = await OkJsonAsync(await manager.PostAsync($"/api/contracts/{id}/send-for-signature", new { version = Ver(guaranteed) }));
-        return await OkJsonAsync(await manager.PostAsync($"/api/contracts/{id}/activate", new { signedAt = D(start.AddDays(-5) < Today ? start.AddDays(-5) : Today), version = Ver(waiting) }));
-    }
-
-    private static async Task<JsonNode> GenerateAsync(ApiClient client, long contractId, DateOnly competence, object[]? extras = null) =>
-        await OkJsonAsync(await client.PostAsync("/api/charges/generate", new { competence = D(competence), contractIds = new[] { contractId }, extras }));
-
     [Fact]
     public async Task Contract_lifecycle_converts_rental_negotiation_and_blocks_overlap()
     {

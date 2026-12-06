@@ -1,11 +1,15 @@
+using AltumMorada.Application.Audit;
 using AltumMorada.Application.Auth;
 using AltumMorada.Application.Clients;
 using AltumMorada.Application.Commercial;
 using AltumMorada.Application.Common;
+using AltumMorada.Application.Documents;
 using AltumMorada.Application.Owners;
 using AltumMorada.Application.Properties;
 using AltumMorada.Application.Rentals;
+using AltumMorada.Application.Reports;
 using AltumMorada.Application.Roles;
+using AltumMorada.Application.Settings;
 using AltumMorada.Application.Users;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +43,11 @@ public static class DependencyInjection
         services.AddScoped<AdjustmentService>();
         services.AddScoped<TransferService>();
         services.AddScoped<MaintenanceService>();
+        services.AddScoped<DocumentService>();
+        services.AddScoped<DashboardService>();
+        services.AddScoped<ReportService>();
+        services.AddScoped<AuditQueryService>();
+        services.AddScoped<SettingsService>();
         return services;
     }
 }

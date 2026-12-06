@@ -196,7 +196,7 @@ Cada fase termina com build + testes verdes e documentação atualizada. Não av
 | **4 — Gestão imobiliária** *(concluída em 2026-12-05)* | Imóveis (+ códigos, características, corretores), galeria (upload validado, principal, ordenação), ofertas, proprietários (+ participação 100%), clientes (+ contatos, endereços, interesses, deduplicação), corretores/funcionários | Critérios de aceite 3 e 4 (parte de cadastro) |
 | **5 — Comercial** *(concluída em 2026-12-06)* | Leads (tabela + Kanban), notas/histórico, negociações, visitas, propostas, roleta (presença, QR, fila, cursor, histórico), testes de concorrência da roleta | Critérios 4 (distribuição) e 5 |
 | **6 — Locações** *(concluída em 2026-12-06)* | Contratos (+ partes, garantias, conversão de negociação), cobranças (geração revisável e idempotente), pagamentos (parciais, alocação, encargos, estorno), reajustes (proposta → aprovação → aplicação), repasses (cálculo, demonstrativo, baixa manual), ocorrências e manutenção | Critérios 6–8 com testes unitários e de integração, incluindo concorrência na geração de cobranças |
-| **7 — Administração** | Dashboard com agregações no banco, relatórios (previsto/vencido/recebido/repassado), documentos com download autorizado, consulta de auditoria, configurações | Critério 9 |
+| **7 — Administração** *(concluída em 2026-12-06)* | Dashboard com agregações no banco, relatórios (previsto/vencido/recebido/repassado), documentos com download autorizado, consulta de auditoria, configurações | Critério 9 |
 | **8 — Validação** | Revisão de segurança, testes E2E dos fluxos essenciais, backup + restauração testados em outro ambiente, documentação final, implantação local | Critérios 1, 10 e uso simultâneo por vários usuários |
 
 ---

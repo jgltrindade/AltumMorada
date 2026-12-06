@@ -3,11 +3,12 @@
 Sistema de gestão imobiliária para uma única imobiliária (compra, venda e locação), executado em servidor local e
 acessado pelos navegadores da rede da empresa.
 
-> **Status: Fase 6 — Locações concluída** (contratos com partes, garantias e conversão de negociação; cobranças com
-> prévia e geração idempotente; pagamentos parciais com multa/juros, imputação e estorno; reajustes com aprovação por
-> outro usuário; repasses com demonstrativo, deduções e baixa manual; ocorrências e manutenções). Fases anteriores:
-> imóveis, ofertas, proprietários e clientes (4); leads, roleta, negociações e visitas (5).
-> Próxima: Fase 7 — Administração (dashboard, relatórios, documentos, auditoria). Comandos marcados *(previsto)* ainda não existem.
+> **Status: Fase 7 — Administração concluída** (dashboard com indicadores e alertas por permissão e escopo; relatórios
+> financeiro, recebimentos, inadimplência, contratos, reajustes, repasses e comercial, separando previsto, vencido,
+> recebido e repassado; documentos com download autorizado e auditado, inclusive anexos de garantia; consulta de
+> auditoria; configurações da empresa, presença, locação e uploads). Fases anteriores: imóveis, ofertas, proprietários e
+> clientes (4); leads, roleta, negociações e visitas (5); contratos, cobranças, pagamentos, reajustes e repasses (6).
+> Próxima: Fase 8 — Validação (segurança, E2E, backup/restauração, implantação). Comandos marcados *(previsto)* ainda não existem.
 > Plano em [`docs/planning.md`](docs/planning.md).
 
 ## Funcionalidades (MVP)
@@ -18,7 +19,8 @@ acessado pelos navegadores da rede da empresa.
 - Negociações, visitas e propostas.
 - **Locações**: contratos, partes, garantias, cobranças por competência, pagamentos parciais com estorno, reajustes aprovados,
   repasses a proprietários, ocorrências e manutenção.
-- Documentos com download autorizado, auditoria, dashboard e relatórios financeiros.
+- **Administração**: dashboard, relatórios financeiros e comerciais, documentos com download autorizado, consulta de
+  auditoria e configurações.
 
 ## Stack
 
@@ -105,6 +107,6 @@ Detalhes, agendamento e retenção em [`docs/deployment.md`](docs/deployment.md)
 | [`docs/planning.md`](docs/planning.md) | Diagnóstico, versões, plano por fases, riscos, decisões pendentes |
 | [`docs/architecture.md`](docs/architecture.md) | Camadas, autenticação, persistência, storage, frontend, testes |
 | [`docs/database.md`](docs/database.md) | Modelo de dados, convenções e constraints |
-| [`docs/business-rules.md`](docs/business-rules.md) | Permissões, roleta, contratos, cobranças, pagamentos, reajustes, repasses |
+| [`docs/business-rules.md`](docs/business-rules.md) | Permissões, roleta, contratos, cobranças, pagamentos, reajustes, repasses, documentos, configurações, relatórios |
 | [`docs/deployment.md`](docs/deployment.md) | Implantação local, TLS, backup e restauração |
 | [`CLAUDE.md`](CLAUDE.md) | Instruções permanentes para desenvolvimento assistido |

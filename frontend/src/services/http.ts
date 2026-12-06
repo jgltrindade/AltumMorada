@@ -141,3 +141,51 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (!response.ok) throw toApiError(response.status, payload)
   return payload as T
 }
+
+export interface DownloadedFile {
+  blob: Blob
+  fileName: string | null
+}
+
+/** Nome do arquivo do Content-Disposition (prefere filename* em UTF-8). */
+export function fileNameFromDisposition(header: string | null): string | null {
+  if (!header) return null
+  const star = /filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/.exec(header)
+  if (star?.[1]) {
+    try {
+      return decodeURIComponent(star[1].trim())
+    } catch {
+      // segue para o filename simples
+    }
+  }
+  const plain = /filename\s*=\s*"?([^";]+)"?/.exec(header)
+  return plain?.[1]?.trim() || null
+}
+
+/** Baixa um arquivo da API (mesmas regras de sessão de apiRequest). O conteúdo nunca é interpretado pelo navegador. */
+export async function apiDownload(path: string, signal?: AbortSignal): Promise<DownloadedFile> {
+  const options: RequestOptions = { signal }
+  let response: Response
+  try {
+    response = await send(path, options)
+    if (response.status === 401 && (await refreshSession())) response = await send(path, options)
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new ApiError(0, 'Não foi possível conectar ao servidor. Verifique a rede e tente novamente.')
+  }
+  if (!response.ok) throw toApiError(response.status, await parseJson(response))
+  return { blob: await response.blob(), fileName: fileNameFromDisposition(response.headers.get('Content-Disposition')) }
+}
+
+/** Entrega um Blob ao usuário como download (link temporário revogado logo em seguida). */
+export function saveBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  link.rel = 'noopener'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}

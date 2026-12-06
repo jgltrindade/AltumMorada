@@ -1,3 +1,4 @@
+import { DocumentsCard } from '@/features/documents/components/Documents'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AlertCircle, AlertTriangle, ArrowLeft, Loader2, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -83,6 +84,11 @@ export function ClientFormPage() {
             void detail.refetch()
           }}
         />
+      )}
+      {clientId !== null && detail.data && (
+        <div className="mt-6">
+          <DocumentsCard target="Cliente" targetId={clientId} defaultCategory="Identificacao" description="RG, CPF, comprovantes de renda e residência." />
+        </div>
       )}
     </div>
   )

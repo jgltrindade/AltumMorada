@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { DocumentsCard } from '@/features/documents/components/Documents'
 import { hasPermission, useSession } from '@/features/auth/hooks'
 import { CompositionBadge, PropertyStatusBadge } from '@/features/properties/components/badges'
 import { BrokersPanel } from '@/features/properties/components/BrokersPanel'
@@ -30,7 +31,7 @@ import {
 import { formatCurrency, formatDateTime, formatNumber } from '@/lib/format'
 import { ApiError } from '@/services/http'
 
-const TABS = ['dados', 'ofertas', 'proprietarios', 'galeria', 'corretores'] as const
+const TABS = ['dados', 'ofertas', 'proprietarios', 'galeria', 'corretores', 'documentos'] as const
 type Tab = (typeof TABS)[number]
 
 const STATUS_HELP: Record<PropertyStatus, string> = {
@@ -137,6 +138,7 @@ function PropertyView({ property }: { property: PropertyDetail }) {
             Galeria{property.images.length > 0 && <Badge className="ml-1 bg-muted text-muted-foreground">{property.images.length}</Badge>}
           </TabsTrigger>
           <TabsTrigger value="corretores">Corretores</TabsTrigger>
+          {can('documents.read') && <TabsTrigger value="documentos">Documentos</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="dados">
@@ -153,6 +155,9 @@ function PropertyView({ property }: { property: PropertyDetail }) {
         </TabsContent>
         <TabsContent value="corretores">
           <BrokersPanel property={property} canManage={canWrite && can('records.all')} />
+        </TabsContent>
+        <TabsContent value="documentos">
+          <DocumentsCard target="Imovel" targetId={property.id} description="Matrícula, IPTU, laudos e vistorias do imóvel." />
         </TabsContent>
       </Tabs>
 

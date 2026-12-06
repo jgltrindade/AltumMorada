@@ -277,14 +277,35 @@ COMMIT;
 
 ## 8. Documentos, auditoria e LGPD
 
-- Documentos ligados a exatamente uma entidade; download exige permissão de leitura sobre essa entidade.
+- Documentos ligados a exatamente uma entidade: imóvel, proprietário, cliente, contrato, negociação, garantia (anexos como
+  apólice, carta de fiança, comprovante de caução) ou manutenção.
+- Listar, enviar e baixar exige `documents.read`/`documents.write` **e** a leitura do registro de destino: permissão do
+  módulo (sem ela, 403) e escopo de dados (fora dele, 404). Garantia segue a permissão de contratos.
+- Formatos aceitos: PDF, JPG, PNG e WebP, validados pela assinatura binária; a extensão deve corresponder ao conteúdo.
+  Tamanho máximo em `uploads.limits.maxDocumentMb` (padrão 20 MB, até 24 MB). O mesmo arquivo (SHA-256) não é anexado
+  duas vezes ao mesmo registro (`documents.duplicate`, 422). Título padrão = nome do arquivo.
+- Download só pela API, como anexo (`attachment`, `nosniff`, CSP `sandbox`, `no-store`), e registrado na auditoria.
+- Remoção é lógica (`DeletedAt`); só quem enviou ou um usuário com `records.all`. O arquivo permanece no storage.
 - Auditar: criação/alteração/exclusão lógica de imóveis, ofertas (preço), proprietários, clientes, leads (etapa/responsável),
   contratos (status, partes, valores), cobranças (geração, cancelamento, ajustes), pagamentos, estornos, reajustes, repasses,
   login/logout/falhas, alterações de permissões e configurações.
 - Mascarar em auditoria e logs: senha, tokens, CPF/CNPJ (exceto 3 primeiros e 2 últimos dígitos), conta bancária (últimos 4 dígitos),
   chave PIX.
+- Também são auditados: anexos, remoções e downloads de documentos; alterações de configurações (`SettingsChanged`, antes/depois).
+- Consulta da auditoria (`audit.read`): filtros por período (até 366 dias), usuário, entidade, registro, ação e texto;
+  somente leitura. Enums aparecem como texto no JSON de alterações.
 - Retenção e finalidade documentadas; exportação/eliminação de dados pessoais sob demanda fica para versão posterior,
   respeitando obrigações legais de guarda de registros financeiros.
+
+### 8.1 Configurações
+
+- Leitura e alteração exigem `settings.manage`; o perfil da empresa (nome, razão social, CNPJ, CRECI, contato, endereço) é
+  legível por qualquer usuário autenticado, para impressão de demonstrativos.
+- Seções: perfil da empresa, presença da roleta (validade 1–24 h, QR 1–60 min, URL pública http(s) sem query/fragmento),
+  padrões de locação (multa e juros 0–100%) e limites de upload (imagem e documento até 24 MB; imagens por imóvel até o
+  máximo do domínio). Os padrões de locação só preenchem multa e juros não informados em contratos em elaboração;
+  contratos já gravados não mudam.
+- Cada gravação envia o `updatedAt` lido; se outro usuário salvou antes, 409 (`concurrency`) e a tela recarrega.
 
 ## 9. Relatórios
 
@@ -293,3 +314,22 @@ Sempre distinguir: **previsto** (total das cobranças da competência), **vencid
 Relatórios: recebimentos por período, inadimplência (aging 1–30/31–60/61–90/>90), contratos ativos e vencendo (30/60/90 dias),
 reajustes (pendentes/aplicados), repasses (pendentes/pagos), receita bruta de aluguel, taxas de administração.
 Agregações feitas no banco, com filtros e paginação.
+
+Definições adotadas (Fase 7):
+- **Previsto**: soma do total das cobranças não canceladas, pela competência.
+- **Recebido**: pagamentos menos estornos, pela data do pagamento. **Receita bruta de aluguel**: parte do recebido
+  alocada em itens de aluguel (inclusive pró-rata). **Taxa de administração**: a apurada nos repasses ativos, pela
+  data do recebimento que a originou.
+- **Vencido**: saldo (total − pago) das cobranças em aberto com vencimento anterior a hoje; aging por dias de atraso
+  (1–30, 31–60, 61–90, >90).
+- **Repassado**: líquido dos repasses `Pago`, pela data da baixa. **Repasses pendentes**: `Calculado` ou `Aprovado`.
+- Períodos em datas civis de America/Sao_Paulo; visão mensal até 24 meses; listas até 366 dias, paginadas.
+- `reports.financial` dá acesso aos relatórios financeiros e de locação; `reports.commercial` ao comercial (leads por
+  origem, desempenho por corretor). Todos respeitam o escopo de dados: sem `records.all`, só a própria carteira.
+
+### 9.1 Dashboard
+
+Indicadores do dia e do mês, calculados no banco. Cada seção aparece só com a permissão do módulo (imóveis, leads,
+negociações, locações, financeiro, visitas) e dentro do escopo do usuário. Alertas: cobranças em atraso, contratos
+terminando em 30 dias, reajustes a vencer/aprovar, garantias vencidas ou vencendo em 30 dias, manutenções urgentes,
+leads sem responsável e repasses a aprovar/pagar. A atividade recente vem da auditoria (sem login/logout/downloads).

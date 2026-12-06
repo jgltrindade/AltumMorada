@@ -1,4 +1,4 @@
-import { MoreHorizontal, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
+import { MoreHorizontal, Paperclip, Pencil, Plus, Trash2, UserPlus } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/page/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DocumentsDialog } from '@/features/documents/components/Documents'
 import { hasPermission, useSession } from '@/features/auth/hooks'
 import { OwnerFormDialog } from '@/features/owners/components/OwnerFormDialog'
 import { useDeleteOwner, useOwners } from '@/features/owners/hooks'
@@ -41,6 +42,7 @@ function useOwnerListParams() {
 export function OwnersPage() {
   const { data: me } = useSession()
   const canWrite = hasPermission(me, 'owners.write')
+  const canReadDocuments = hasPermission(me, 'documents.read')
   const canSeeBank = hasPermission(me, 'owners.bank.read')
   const { params, update } = useOwnerListParams()
 
@@ -55,6 +57,7 @@ export function OwnersPage() {
   const remove = useDeleteOwner()
   const [formState, setFormState] = useState<{ open: boolean; ownerId: number | null }>({ open: false, ownerId: null })
   const [toDelete, setToDelete] = useState<OwnerListItem | null>(null)
+  const [docsOwner, setDocsOwner] = useState<OwnerListItem | null>(null)
 
   const totalPages = owners.data ? Math.max(1, Math.ceil(owners.data.totalCount / params.pageSize)) : 1
   const pageOutOfRange = !!owners.data && !owners.isFetching && params.page > totalPages
@@ -93,7 +96,7 @@ export function OwnersPage() {
       cell: (o) => (o.propertyCount > 0 ? <Badge variant="secondary">{o.propertyCount}</Badge> : <span className="text-muted-foreground">0</span>),
     },
   ]
-  if (canWrite) {
+  if (canWrite || canReadDocuments) {
     columns.push({
       id: 'actions',
       header: <span className="sr-only">Ações</span>,
@@ -106,13 +109,24 @@ export function OwnersPage() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem onSelect={() => setFormState({ open: true, ownerId: o.id })}>
-              <Pencil /> Editar
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(o)}>
-              <Trash2 /> Excluir
-            </DropdownMenuItem>
+            {canWrite && (
+              <DropdownMenuItem onSelect={() => setFormState({ open: true, ownerId: o.id })}>
+                <Pencil /> Editar
+              </DropdownMenuItem>
+            )}
+            {canReadDocuments && (
+              <DropdownMenuItem onSelect={() => setDocsOwner(o)}>
+                <Paperclip /> Documentos
+              </DropdownMenuItem>
+            )}
+            {canWrite && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={() => setToDelete(o)}>
+                  <Trash2 /> Excluir
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       ),
@@ -182,6 +196,17 @@ export function OwnersPage() {
             setFormState((s) => ({ ...s, open: false }))
             toast.success(created ? `${owner.name} cadastrado.` : `Dados de ${owner.name} atualizados.`)
           }}
+        />
+      )}
+
+      {docsOwner && (
+        <DocumentsDialog
+          target="Proprietario"
+          targetId={docsOwner.id}
+          defaultCategory="Identificacao"
+          title={`Documentos · ${docsOwner.name}`}
+          open
+          onOpenChange={(open) => !open && setDocsOwner(null)}
         />
       )}
 

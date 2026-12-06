@@ -1,6 +1,7 @@
 using AltumMorada.Domain.Clients;
 using AltumMorada.Domain.Commercial;
 using AltumMorada.Domain.Common;
+using AltumMorada.Domain.Documents;
 using AltumMorada.Domain.Owners;
 using AltumMorada.Domain.Properties;
 using AltumMorada.Domain.Rentals;
@@ -63,6 +64,7 @@ public interface IAppDbContext
     DbSet<RentalOccurrence> RentalOccurrences { get; }
     DbSet<MaintenanceRequest> MaintenanceRequests { get; }
     DbSet<MaintenanceRequestEvent> MaintenanceRequestEvents { get; }
+    DbSet<Document> Documents { get; }
 
     DatabaseFacade Database { get; }
 
