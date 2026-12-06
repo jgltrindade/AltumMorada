@@ -37,8 +37,8 @@ Toda regra aqui é aplicada no **backend**; o frontend apenas antecipa validaç�
 
 ¹ Imóveis em que o corretor está em `PropertyBrokers` vigente ou é responsável por uma oferta.
 ² Nome e contato dos proprietários dos imóveis atribuídos; sem documento completo nem dados bancários.
-³ Clientes ligados aos seus leads, negociações, visitas ou contratos. **Fase 4:** enquanto esses módulos não existem,
-  o vínculo é "clientes cadastrados pelo próprio corretor"; a Fase 5 amplia para leads/negociações/visitas.
+³ Clientes cadastrados pelo próprio corretor ou ligados aos seus leads, negociações ou visitas (Fase 5); contratos
+  entram na Fase 6.
 
 O escopo é aplicado na Application (`DataScope`): quem não tem `records.all` só enxerga os registros atribuídos;
 um registro fora do escopo responde **404** (não revela a existência).
@@ -99,8 +99,15 @@ A matriz é o *seed* inicial; o administrador pode ajustar permissões dos perfi
 
 ### Leads
 - Etapas: Novo → Em contato → Visita agendada → Proposta → Ganho | Perdido. Perdido exige motivo. Ganho/Perdido podem ser reabertos por gerente.
-- Toda mudança de etapa/responsável gera `LeadNote` automática.
-- Corretor só vê e altera leads atribuídos a ele.
+- Toda mudança de etapa/responsável gera `LeadNote` automática. Notas manuais: Nota, Ligação, Mensagem.
+- Corretor só vê e altera leads atribuídos a ele. Lead cadastrado por quem não tem `records.all` já nasce atribuído
+  a quem cadastrou (modo Manual); quem tem `records.all` escolhe o corretor (`leads.assign`) ou deixa para a roleta.
+- Avanços automáticos: abrir negociação → Em contato; agendar visita → Visita agendada; registrar proposta → Proposta;
+  converter em venda → Ganho. Nunca regridem a etapa.
+- Vincular cliente existente: precisa estar no escopo do usuário **ou** ter o mesmo telefone/e-mail do lead (evita usar
+  o vínculo para enxergar clientes de outros corretores). Sem cliente informado, um cliente PF é criado com os dados do
+  lead. Depois que o lead tem negociação, o cliente não pode ser trocado.
+- Excluir lead (exclusão lógica, `leads.assign`) é bloqueado se houver negociação em aberto.
 
 ### Presença
 1. A tela de QR (recepção) solicita `POST /api/presence/qr`; o servidor gera token aleatório com validade de **5 min**,
@@ -133,6 +140,13 @@ COMMIT;
 - Disparos **[D8 — aprovada]**: ao criar lead sem responsável; após confirmação de presença, distribui leads pendentes um a um
   (cada um em sua transação); botão "Distribuir pendentes" para gerente.
 - Atribuição manual por gerente é permitida, registrada em nota/auditoria, e **não** altera o cursor nem o histórico da roleta.
+- Implementação: isolamento `READ COMMITTED` (o `SKIP LOCKED` precisa ver o estado mais recente a cada iteração),
+  contexto limpo antes de cada lead e no máximo **200** distribuições por disparo.
+- Visibilidade: gerente/assistente veem toda a fila e o histórico recente; corretor vê a fila e apenas as próprias
+  distribuições. O token do QR é entregue ao JavaScript de propósito: não é credencial (só confirma presença de quem já
+  está autenticado) e vale 5 min. Sem `APP_PUBLIC_URL`, a tela monta o link com a própria origem.
+- A tela de confirmação exige um toque explícito em "Confirmar presença" (abrir o link não altera nada) e remove o
+  token da URL depois de usado.
 
 ## 6. Locações
 
@@ -209,11 +223,19 @@ COMMIT;
 
 ## 7. Negociações, visitas e propostas
 
-- Negociação exige cliente, imóvel, oferta em aberto e corretor; tipo coerente com a finalidade da oferta.
-- Visita: não permitir duas visitas do mesmo corretor com horários sobrepostos (aviso para o mesmo imóvel).
+- Negociação exige cliente, imóvel, oferta em aberto (Disponível/Reservada) e corretor; tipo coerente com a finalidade
+  da oferta (Venda → Compra/Venda; Locação → Locação). Não pode haver duas negociações em aberto do mesmo cliente para a
+  mesma oferta. Corretor pode negociar e agendar visitas em qualquer oferta publicada vendo só os dados de vitrine (sem
+  proprietários); o escopo de imóveis (¹) não muda.
+- Situação: Aberta → Em andamento → Proposta (automático com proposta em aberto) → Ganha | Perdida (motivo obrigatório)
+  | Cancelada. Sem proposta em aberto/aceita, volta a Em andamento (inclusive quando propostas expiram).
+- Visita: não permitir duas visitas do mesmo corretor com horários sobrepostos (aviso para o mesmo imóvel). Horários sem
+  fuso são recusados (400). Realizada/Não compareceu só depois do horário de início.
 - Proposta: validade obrigatória; vencida a validade, passa a `Expirada` (derivado na leitura e consolidado ao alterar).
   Aceitar uma proposta recusa automaticamente as demais em aberto da mesma negociação.
-- Converter em venda: proposta aceita; marca negociação `Ganha` com valor/data, oferta `Vendida`, lead `Ganho`.
+- Converter em venda: proposta aceita; marca negociação `Ganha` com valor/data, oferta `Vendida`, lead `Ganho`; as
+  demais negociações em aberto da oferta são encerradas como perdidas. Bloqueia a linha do imóvel e depois a da
+  negociação (`FOR UPDATE`), na mesma ordem de outras alterações de oferta.
 - Converter em locação: ver §6.1.
 
 ## 8. Documentos, auditoria e LGPD

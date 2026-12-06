@@ -19,4 +19,11 @@ describe('visibleNavigation', () => {
     expect(groups.map((g) => g.label)).toEqual(['Geral', 'Cadastros'])
     expect(groups[1]?.items.map((i) => i.label)).toEqual(['Imóveis', 'Clientes'])
   })
+
+  it('exibe o comercial conforme as permissões (corretor sem leads não vê a roleta)', () => {
+    const groups = visibleNavigation(['negotiations.read', 'visits.read'])
+    expect(groups.find((g) => g.label === 'Comercial')?.items.map((i) => i.label)).toEqual(['Negociações', 'Visitas'])
+    const leads = visibleNavigation(['leads.read']).find((g) => g.label === 'Comercial')
+    expect(leads?.items.map((i) => i.label)).toEqual(['Leads', 'Roleta'])
+  })
 })

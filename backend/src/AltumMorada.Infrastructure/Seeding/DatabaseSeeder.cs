@@ -60,6 +60,9 @@ public sealed class DatabaseSeeder(AppDbContext db, IPasswordHasher hasher, Time
     {
         var existing = await db.CodeSequences.Select(c => c.Name).ToListAsync(ct);
         foreach (var name in Sequences.All.Except(existing)) db.CodeSequences.Add(new CodeSequence(name));
+        // Estado da roleta: linha única bloqueada (FOR UPDATE) em toda distribuição e confirmação de presença.
+        if (!await db.LeadDistributionState.AnyAsync(ct))
+            db.LeadDistributionState.Add(Domain.Commercial.LeadDistributionState.Initial(clock.GetUtcNow().UtcDateTime));
     }
 
     private async Task<HashSet<string>> SyncPermissionsAsync(CancellationToken ct)

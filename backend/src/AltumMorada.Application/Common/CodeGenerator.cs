@@ -6,9 +6,10 @@ namespace AltumMorada.Application.Common;
 public static class Sequences
 {
     public const string Property = "property";
+    public const string Negotiation = "negotiation";
 
     /// <summary>Criadas antecipadamente pelo seed: a primeira inserção concorrente disputaria gap locks (deadlock).</summary>
-    public static readonly IReadOnlyList<string> All = [Property];
+    public static readonly IReadOnlyList<string> All = [Property, Negotiation];
 }
 
 /// <summary>

@@ -10,6 +10,12 @@ public static class BusinessClock
 
     public static DateTime UtcNow(this TimeProvider clock) => clock.GetUtcNow().UtcDateTime;
 
+    /// <summary>Horário local de negócio (para textos como notas e avisos).</summary>
+    public static DateTime ToBusinessTime(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
+
+    public static string FormatBusiness(DateTime utc) => ToBusinessTime(utc).ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
     private static TimeZoneInfo ResolveZone()
     {
         try { return TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo"); }

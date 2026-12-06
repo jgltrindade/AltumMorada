@@ -154,6 +154,16 @@ Acréscimos da Fase 4:
 | Abas | `components/ui/tabs.tsx` | Detalhe do imóvel (`/imoveis/:id?aba=…`, aba na URL) |
 | Upload | `services/http.ts` (corpo `FormData`) | Galeria: um arquivo por requisição, envio sequencial |
 
+Acréscimos da Fase 5:
+
+| Peça | Onde | Uso |
+|---|---|---|
+| Comercial | `features/commercial/{schemas,api,hooks}.ts` | Enums, transições (espelham o domínio), DTOs, conversão horário de Brasília ↔ UTC |
+| Componentes | `features/commercial/components/` | Badges, `QrCode` (SVG via `uqr`), `ReasonDialog`, seletores de oferta/cliente, diálogos de lead, negociação, proposta e visita, `VisitList` |
+| Kanban | `pages/leads/LeadsPage.tsx` | Arrastar e soltar nativo (HTML5) + menu "Mover para" acessível por teclado |
+| Telas de presença | `pages/presence/` | Fora do `AppLayout`: QR para TV da recepção (renova 30 s antes de vencer) e confirmação no celular |
+| Relógio | `hooks/use-now.ts` | Instante atual com intervalo, mantendo a renderização pura |
+
 Regras: páginas de módulo carregadas sob demanda (`lazy` no router); formulários de edição carregam o detalhe com
 `refetchOnWindowFocus: false` e enviam `version` — em 409 o formulário recarrega os dados e avisa o usuário.
 Senhas temporárias ficam só no estado do diálogo que as exibe (nunca no cache de consultas).
@@ -198,6 +208,15 @@ Os testes rodam no **Microsoft.Testing.Platform** (`global.json`), exigido pelo 
 | 2026-12-05 | Filtros e paginação de listas na URL | Estado local (perdido ao recarregar, não compartilhável) |
 | 2026-12-05 | Alteração de permissões de perfil vale na próxima renovação do access token (≤ 15 min) | Revalidar permissões no banco a cada requisição (custo; o `SessionValidator` já cobre usuário inativo e sessão revogada) |
 | 2026-12-05 | Escopo de dados pela permissão `records.all` + `DataScope` na Application (fora do escopo → 404) | Escopo fixo por nome de perfil (quebra quando o admin ajusta perfis); filtro só no frontend |
+| 2026-12-06 | Roleta: transação `READ COMMITTED` por lead, `FOR UPDATE` no estado + `SKIP LOCKED` no lead, UX no histórico; até 200 por disparo | `REPEATABLE READ` (snapshot impedia ver leads recém-atribuídos); fila em memória/Redis (perde estado; fora do escopo single-server) |
+| 2026-12-06 | QR de presença: token aleatório de 5 min, só o hash no banco; token visível ao JS por não ser credencial | JWT assinado no QR (revogação difícil); token fixo do dia (fotografável) |
+| 2026-12-06 | `LeadNotes` sem navegação a partir de `Lead` | Coleção no agregado (cada nota incrementaria a versão e geraria 409 para quem edita o lead) |
+| 2026-12-06 | Corretor negocia/agenda em qualquer oferta publicada, vendo só dados de vitrine | Restringir aos imóveis atribuídos (impede atender cliente de outra carteira, prática comum) |
+| 2026-12-06 | Sobreposição de visitas serializada por `FOR UPDATE` na linha do corretor em `Users` | Índice/constraint de intervalo (MySQL não tem exclusion constraint) |
+| 2026-12-06 | Conversão em locação adiada para a Fase 6 (`negotiations.rental_conversion`) | Converter sem contrato (estado inconsistente) |
+| 2026-12-06 | Fuso fixo `-03:00` no frontend para datetime-local ↔ UTC | Biblioteca de fusos (peso extra; Brasil sem horário de verão desde 2019, mesma premissa do backend) |
+| 2026-12-06 | QR gerado no navegador com `uqr` (MIT, sem dependências) | Gerar PNG no servidor (mais uma dependência .NET e tráfego) |
+| 2026-12-06 | Testes da roleta numa coleção sem paralelismo; demais testes nunca criam leads sem responsável | Banco por teste (lento com MySQL real) |
 | 2026-12-05 | Endereço como tipo complexo do EF (`ComplexProperty`), colunas na própria tabela | Tabela `Addresses` compartilhada (joins e órfãos); owned type (chave sombra, semântica de entidade) |
 | 2026-12-05 | Imagens validadas por assinatura + cabeçalho, sem reprocessamento | Decodificar/reencodar com biblioteca de imagem (dependência pesada, licença; servimos com `nosniff` + CSP restritiva) |
 | 2026-12-05 | Upload de um arquivo por requisição | Multipart com vários arquivos (falha parcial difícil de reportar; limite de corpo maior) |

@@ -142,16 +142,20 @@ Contatos, endereços e interesses são substituídos em bloco ao salvar o client
 
 **Leads** `Id, Name, Phone, Email, NormalizedPhone (IX), Source (Site, Portal, Indicacao, Telefone, WhatsApp, Placa,
 Redes, Presencial, Outro), Interest (Compra, Locacao), DesiredRegion, PriceMin, PriceMax, PropertyId FK NULL,
-OfferId FK NULL, ClientId FK NULL, Stage (Novo, EmContato, VisitaAgendada, Proposta, Ganho, Perdido), LostReason,
+ClientId FK NULL, Stage (Novo, EmContato, VisitaAgendada, Proposta, Ganho, Perdido), StageChangedAt, LostReason,
 AssignedBrokerId FK NULL, AssignedAt NULL, AssignmentMode (RoundRobin, Manual) NULL, Version, DeletedAt, auditoria`.
+A oferta negociada fica na negociação (não no lead).
 IX `(AssignedBrokerId, Stage)`, **IX `(AssignedBrokerId, CreatedAt, Id)`** para "mais antigo sem responsável".
 
 **LeadNotes** `Id, LeadId FK, Kind (Nota, Ligacao, Mensagem, MudancaEtapa, Atribuicao), Content, CreatedAt, CreatedById`.
+IX `(LeadId, CreatedAt)`. Sem navegação a partir do lead: registrar nota não incrementa `Leads.Version` (não gera 409
+para quem está editando o lead).
 
 **BrokerPresence** — uma linha por corretor.
 `BrokerId PK/FK→Users, QueuePosition BIGINT, ConfirmedAt, ExpiresAt, LastRenewedAt`. IX `(ExpiresAt, QueuePosition)`.
 
-**QrTokens** `Id, TokenHash CHAR(64) (UX), IssuedAt, ExpiresAt, IssuedById`. IX `ExpiresAt`.
+**QrTokens** `Id, TokenHash CHAR(64) (UX), IssuedAt, ExpiresAt, IssuedById`. IX `ExpiresAt`. Só o hash SHA-256 é
+gravado; tokens vencidos há mais de 1 dia são apagados na emissão seguinte.
 
 **LeadDistributionState** — linha única (`Id = 1`).
 `Id, LastAssignedQueuePosition BIGINT, NextQueuePosition BIGINT, UpdatedAt`. Bloqueada com `FOR UPDATE` em toda
@@ -166,7 +170,9 @@ OpenedAt, ClosedAt, ClosedAmount, LostReason, Notes, Version, auditoria`. IX `(B
 
 **PropertyVisits** `Id, PropertyId FK, ClientId FK, BrokerId FK, NegotiationId FK NULL, LeadId FK NULL,
 ScheduledStart DATETIME(6) UTC, ScheduledEnd, Status (Agendada, Confirmada, Realizada, Cancelada, NaoCompareceu),
-Result, Feedback, Notes, auditoria`. IX `(BrokerId, ScheduledStart)`, IX `(PropertyId, ScheduledStart)`.
+Result, Feedback, Notes, Version, auditoria`. IX `(BrokerId, ScheduledStart)`, IX `(PropertyId, ScheduledStart)`.
+Sobreposição do mesmo corretor é impedida na aplicação com `SELECT … FOR UPDATE` na linha do corretor em `Users`
+(serializa os agendamentos dele).
 
 **Proposals** `Id, NegotiationId FK, Amount, Conditions TEXT, PaymentMethod (AVista, Financiamento, FGTS, Permuta,
 Parcelado, Outro), ValidUntil DATE, Status (Rascunho, Enviada, ContraProposta, Aceita, Recusada, Expirada, Cancelada),

@@ -1,5 +1,6 @@
 using AltumMorada.Application.Abstractions;
 using AltumMorada.Domain.Clients;
+using AltumMorada.Domain.Commercial;
 using AltumMorada.Domain.Common;
 using AltumMorada.Domain.Owners;
 using AltumMorada.Domain.Properties;
@@ -32,6 +33,19 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<PropertyBroker> PropertyBrokers => Set<PropertyBroker>();
     public DbSet<PropertyOffer> PropertyOffers => Set<PropertyOffer>();
     public DbSet<PropertyImage> PropertyImages => Set<PropertyImage>();
+
+    public DbSet<Lead> Leads => Set<Lead>();
+    public DbSet<LeadNote> LeadNotes => Set<LeadNote>();
+    public DbSet<BrokerPresence> BrokerPresence => Set<BrokerPresence>();
+    public DbSet<QrToken> QrTokens => Set<QrToken>();
+    public DbSet<LeadDistributionState> LeadDistributionState => Set<LeadDistributionState>();
+    public DbSet<LeadDistributionHistory> LeadDistributionHistory => Set<LeadDistributionHistory>();
+    public DbSet<Negotiation> Negotiations => Set<Negotiation>();
+    public DbSet<Proposal> Proposals => Set<Proposal>();
+    public DbSet<ProposalEvent> ProposalEvents => Set<ProposalEvent>();
+    public DbSet<PropertyVisit> PropertyVisits => Set<PropertyVisit>();
+
+    public void ClearChangeTracker() => ChangeTracker.Clear();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {

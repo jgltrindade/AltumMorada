@@ -1,4 +1,5 @@
 using AltumMorada.Domain.Clients;
+using AltumMorada.Domain.Commercial;
 using AltumMorada.Domain.Common;
 using AltumMorada.Domain.Owners;
 using AltumMorada.Domain.Properties;
@@ -35,7 +36,21 @@ public interface IAppDbContext
     DbSet<PropertyOffer> PropertyOffers { get; }
     DbSet<PropertyImage> PropertyImages { get; }
 
+    DbSet<Lead> Leads { get; }
+    DbSet<LeadNote> LeadNotes { get; }
+    DbSet<BrokerPresence> BrokerPresence { get; }
+    DbSet<QrToken> QrTokens { get; }
+    DbSet<LeadDistributionState> LeadDistributionState { get; }
+    DbSet<LeadDistributionHistory> LeadDistributionHistory { get; }
+    DbSet<Negotiation> Negotiations { get; }
+    DbSet<Proposal> Proposals { get; }
+    DbSet<ProposalEvent> ProposalEvents { get; }
+    DbSet<PropertyVisit> PropertyVisits { get; }
+
     DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Descarta entidades rastreadas (todas já salvas). Usado entre transações curtas que releem linhas bloqueadas.</summary>
+    void ClearChangeTracker();
 }

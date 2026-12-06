@@ -1,5 +1,6 @@
 using AltumMorada.Application.Abstractions;
 using AltumMorada.Domain.Clients;
+using AltumMorada.Domain.Commercial;
 using AltumMorada.Domain.Owners;
 using AltumMorada.Domain.Properties;
 using AltumMorada.Domain.Security;
@@ -8,9 +9,10 @@ namespace AltumMorada.Application.Common;
 
 /// <summary>
 /// Escopo de dados por usuário (docs/business-rules.md §1). Quem tem <c>records.all</c> vê tudo; os demais
-/// (corretores) veem apenas imóveis atribuídos, os proprietários desses imóveis e os clientes que cadastraram.
+/// (corretores) veem apenas imóveis atribuídos, os proprietários desses imóveis, os próprios leads, negociações e visitas
+/// e os clientes que cadastraram ou que estão ligados a esses leads, negociações e visitas.
 /// </summary>
-public sealed class DataScope(ICurrentUser currentUser)
+public sealed class DataScope(ICurrentUser currentUser, IAppDbContext db)
 {
     public bool All => currentUser.HasPermission(Permissions.RecordsAll);
 
@@ -29,10 +31,29 @@ public sealed class DataScope(ICurrentUser currentUser)
         return q.Where(o => scoped.Any(p => p.Owners.Any(po => po.OwnerId == o.Id && po.EndDate == null)));
     }
 
-    public IQueryable<Client> Clients(IQueryable<Client> q) => All ? q : q.Where(c => c.CreatedById == UserId);
+    public IQueryable<Client> Clients(IQueryable<Client> q)
+    {
+        if (All) return q;
+        var me = UserId;
+        var leads = db.Leads;
+        var negotiations = db.Negotiations;
+        var visits = db.PropertyVisits;
+        return q.Where(c => c.CreatedById == me
+                            || leads.Any(l => l.ClientId == c.Id && l.AssignedBrokerId == me)
+                            || negotiations.Any(n => n.ClientId == c.Id && n.BrokerId == me)
+                            || visits.Any(v => v.ClientId == c.Id && v.BrokerId == me));
+    }
+
+    public IQueryable<Lead> Leads(IQueryable<Lead> q) => All ? q : q.Where(l => l.AssignedBrokerId == UserId);
+
+    public IQueryable<Negotiation> Negotiations(IQueryable<Negotiation> q) => All ? q : q.Where(n => n.BrokerId == UserId);
+
+    public IQueryable<PropertyVisit> Visits(IQueryable<PropertyVisit> q) => All ? q : q.Where(v => v.BrokerId == UserId);
 
     /// <summary>Usuário com escopo restrito vê documento mascarado e nunca dados bancários.</summary>
     public bool SeesFullOwnerData => All;
     public bool SeesBankData => currentUser.HasPermission(Permissions.OwnersBankRead);
+    public bool Has(string permission) => currentUser.HasPermission(permission);
     public long CurrentUserId => UserId;
+    public long? UserIdOrNull => currentUser.UserId;
 }

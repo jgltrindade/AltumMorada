@@ -1,5 +1,6 @@
 using AltumMorada.Application.Auth;
 using AltumMorada.Application.Clients;
+using AltumMorada.Application.Commercial;
 using AltumMorada.Application.Common;
 using AltumMorada.Application.Owners;
 using AltumMorada.Application.Properties;
@@ -26,6 +27,11 @@ public static class DependencyInjection
         services.AddScoped<PropertyOfferService>();
         services.AddScoped<PropertyImageService>();
         services.AddScoped<LookupService>();
+        services.AddScoped<LeadDistributionService>();
+        services.AddScoped<PresenceService>();
+        services.AddScoped<LeadService>();
+        services.AddScoped<VisitService>();
+        services.AddScoped<NegotiationService>();
         return services;
     }
 }

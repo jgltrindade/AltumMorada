@@ -10,7 +10,7 @@ Gestão imobiliária **single-company** (sem multi-tenancy/SaaS), servidor local
 
 ## Fase atual
 
-**Fase 4 concluída (imóveis, ofertas, galeria, proprietários, clientes).** Próxima: Fase 5 — Comercial (leads, Kanban, negociações, visitas, propostas, roleta com presença por QR).
+**Fase 5 concluída (leads/Kanban, roleta com presença por QR, negociações, propostas, visitas).** Próxima: Fase 6 — Locações (contratos, cobranças, pagamentos, reajustes, repasses; inclui a conversão de negociação de locação em contrato).
 Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` §7.
 
 ## Arquitetura (resumo)
@@ -25,7 +25,7 @@ Não avançar de fase com fluxos essenciais incompletos. Ver `docs/planning.md` 
 
 - .NET 10 LTS, EF Core 10.0.x, provedor **`MySql.EntityFrameworkCore` 10.0.x (Oracle)** — Pomelo não suporta EF Core 10.
 - MySQL 8.4 (imagem `mysql:8.4.9`; local: serviço `MySQL84` 8.4.9).
-- Node 26 LTS; React 19, Vite 8, Tailwind 4, TanStack Query 5, React Router 8, Zod 4.
+- Node 26 LTS; React 19, Vite 8, Tailwind 4, TanStack Query 5, React Router 8, Zod 4. QR Code no navegador com `uqr` 0.1.3 (fixada).
 - Versões de pacotes centralizadas em `backend/Directory.Packages.props`. Antes de adicionar/atualizar pacote, confirmar compatibilidade com net10/EF Core 10.
 
 ## Convenções de dados (obrigatórias)
@@ -77,6 +77,8 @@ docker compose -f infrastructure/docker-compose.yml --env-file .env up -d --buil
 - `dotnet test` roda no Microsoft.Testing.Platform (`backend/global.json`); não adicionar `Microsoft.NET.Test.Sdk`/VSTest.
 - Provedor Oracle: `DateOnly` precisa do conversor da convenção; `DateOnly.AddDays` não traduz em LINQ; colunas geradas saem `VIRTUAL`.
 - Preview: `.claude/launch.json` tem `api` (porta 5004) e `web` (5173). Pare o `api` antes de `dotnet build` (lock de DLL).
+  Em Development a API lê o `.env` e conecta no MySQL do Compose dev (`127.0.0.1:3307`, contêiner `altum-mysql-dev`), não
+  no serviço `MySQL84`: suba o Compose dev antes (a API aplica migrations e seed ao iniciar).
 
 ## Regras de trabalho
 

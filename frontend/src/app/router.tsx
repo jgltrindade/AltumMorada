@@ -14,6 +14,19 @@ export const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [
       { path: '/alterar-senha', element: <ChangePasswordPage /> },
+      // Telas de presença: fora do layout (TV da recepção e celular do corretor).
+      {
+        element: <RequirePermission permission="presence.qr.display" />,
+        children: [
+          { path: '/presenca/qr', lazy: () => import('@/pages/presence/PresenceQrPage').then((m) => ({ Component: m.PresenceQrPage })) },
+        ],
+      },
+      {
+        element: <RequirePermission permission="presence.confirm" />,
+        children: [
+          { path: '/presenca/confirmar', lazy: () => import('@/pages/presence/PresenceConfirmPage').then((m) => ({ Component: m.PresenceConfirmPage })) },
+        ],
+      },
       {
         element: <AppLayout />,
         children: [
@@ -45,6 +58,27 @@ export const router = createBrowserRouter([
             children: [
               { path: '/clientes/novo', lazy: () => import('@/pages/clients/ClientFormPage').then((m) => ({ Component: m.ClientFormPage })) },
               { path: '/clientes/:id', lazy: () => import('@/pages/clients/ClientFormPage').then((m) => ({ Component: m.ClientFormPage })) },
+            ],
+          },
+          {
+            element: <RequirePermission permission="leads.read" />,
+            children: [
+              { path: '/leads', lazy: () => import('@/pages/leads/LeadsPage').then((m) => ({ Component: m.LeadsPage })) },
+              { path: '/leads/:id', lazy: () => import('@/pages/leads/LeadDetailPage').then((m) => ({ Component: m.LeadDetailPage })) },
+              { path: '/roleta', lazy: () => import('@/pages/roulette/RoulettePage').then((m) => ({ Component: m.RoulettePage })) },
+            ],
+          },
+          {
+            element: <RequirePermission permission="negotiations.read" />,
+            children: [
+              { path: '/negociacoes', lazy: () => import('@/pages/negotiations/NegotiationsPage').then((m) => ({ Component: m.NegotiationsPage })) },
+              { path: '/negociacoes/:id', lazy: () => import('@/pages/negotiations/NegotiationDetailPage').then((m) => ({ Component: m.NegotiationDetailPage })) },
+            ],
+          },
+          {
+            element: <RequirePermission permission="visits.read" />,
+            children: [
+              { path: '/visitas', lazy: () => import('@/pages/visits/VisitsPage').then((m) => ({ Component: m.VisitsPage })) },
             ],
           },
           {
