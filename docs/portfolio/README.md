@@ -9,6 +9,7 @@ identidade "corporativo moderno" (2026-12-09). Data de referência dos dados: 11
 
 | Arquivo | Tamanho | Uso sugerido |
 |---|---|---|
+| `capa-marca.png` | 3200×1800 (16:9) | Capa principal (topo do README): marca, foto do login e a divisa em ondas da tela de entrada |
 | `capa-hero.png` | 3200×1800 (16:9) | Destaque do projeto: dashboard no navegador + imóvel no celular |
 | `capa-social.png` | 2400×1260 (1,91:1) | LinkedIn / Open Graph / card de repositório |
 | `capa-modulos.png` | 3200×2640 | Visão geral dos módulos (imóveis, leads, contratos, relatórios) |

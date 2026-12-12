@@ -1,5 +1,7 @@
 # Altum Morada
 
+![Altum Morada — gestão imobiliária](docs/portfolio/capa-marca.png)
+
 Sistema de gestão imobiliária para uma única imobiliária (compra, venda e locação), executado em servidor local e
 acessado pelos navegadores da rede da empresa.
 
