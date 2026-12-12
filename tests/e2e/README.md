@@ -13,6 +13,25 @@ cobrem as regras em detalhe sem o proxy.
 > Criam dados reais (usuários `e2e-*@altum.local`, imóveis, contrato…). Rode em **homologação** ou num ambiente
 > de teste, nunca na base de produção em uso. Desative os usuários de teste depois (tela de Usuários).
 
+## Dados fictícios para desenvolvimento (`demo-data.mjs`)
+
+Não é teste: popula um banco **de desenvolvimento** vazio para explorar as telas com volume realista: equipe
+(gerente, 4 corretores, assistente), 11 proprietários, 9 clientes, 12 imóveis com galeria (`fixtures/demo/`,
+ilustrações), 18 leads distribuídos pela roleta, negociações (uma venda fechada), visitas da semana, 6 contratos com
+garantias, 6 meses de cobranças (pagas, parcial, em atraso), reajustes, repasses, manutenções e documentos. Datas
+relativas ao dia da carga.
+
+```powershell
+# API de desenvolvimento no ar (dotnet run … --launch-profile http) com SEED_DEMO_USERS=true no .env
+node tests/e2e/demo-data.mjs
+```
+
+- Entra como `administrador@altum.local` com a `SEED_DEMO_PASSWORD` do `.env` (ou `DEMO_ADMIN_EMAIL` /
+  `DEMO_ADMIN_PASSWORD`); a equipe fictícia (`…@altummorada.com.br`) recebe a mesma senha. Nada é impresso.
+- Alvo padrão `http://localhost:5004` (`E2E_BASE_URL` muda). **Recusa endereços que não sejam locais** e recusa
+  rodar duas vezes no mesmo banco (a equipe já existe). Registros financeiros não se apagam: para recomeçar, recrie o
+  banco de desenvolvimento (`docker compose -f infrastructure/docker-compose.dev.yml --env-file .env down -v`, que apaga o volume).
+
 ## Variáveis
 
 | Variável | Uso |
