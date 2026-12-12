@@ -1,6 +1,7 @@
 import { Link, useMatch } from 'react-router'
-import { visibleNavigation, type NavItem } from '@/app/navigation'
+import { navBadge, visibleNavigation, type AlertSeverity, type NavItem } from '@/app/navigation'
 import { BrandMark } from '@/components/brand/BrandMark'
+import { UserMenu } from '@/components/layout/UserMenu'
 import {
   Sidebar,
   SidebarContent,
@@ -16,10 +17,18 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { useSession } from '@/features/auth/hooks'
+import { useDashboard } from '@/features/dashboard/hooks'
+import type { DashboardAlert } from '@/features/dashboard/schemas'
+import { cn } from '@/lib/utils'
+
+const NO_ALERTS: DashboardAlert[] = []
 
 export function AppSidebar() {
   const { data: user } = useSession()
   const { isMobile, setOpenMobile } = useSidebar()
+  // Mesma consulta do Início (cache compartilhado): os contadores do menu vêm dos alertas do dashboard.
+  const dashboard = useDashboard()
+  const alerts = dashboard.data?.alerts ?? NO_ALERTS
   const groups = visibleNavigation(user?.permissions ?? [])
   const closeOnMobile = () => {
     if (isMobile) setOpenMobile(false)
@@ -27,15 +36,17 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="pt-4">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip="Altum Morada">
               <Link to="/" onClick={closeOnMobile}>
-                <BrandMark className="size-8 shrink-0 text-sidebar-primary" />
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                  <BrandMark className="size-7" />
+                </span>
                 <div className="grid leading-tight">
-                  <span className="truncate font-semibold text-sidebar-primary">Altum Morada</span>
-                  <span className="truncate text-[11px] uppercase tracking-[0.14em] text-sidebar-foreground/60">Gestão imobiliária</span>
+                  <span className="truncate font-bold text-foreground">Altum Morada</span>
+                  <span className="truncate text-xs text-muted-foreground">Gestão imobiliária</span>
                 </div>
               </Link>
             </SidebarMenuButton>
@@ -46,11 +57,11 @@ export function AppSidebar() {
       <SidebarContent>
         {groups.map((group) => (
           <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground">{group.label}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => (
-                  <NavMenuItem key={item.to} item={item} onNavigate={closeOnMobile} />
+                  <NavMenuItem key={item.to} item={item} badge={navBadge(item, alerts)} onNavigate={closeOnMobile} />
                 ))}
               </SidebarMenu>
             </SidebarGroupContent>
@@ -58,22 +69,35 @@ export function AppSidebar() {
         ))}
       </SidebarContent>
 
-      <SidebarFooter>
-        <p className="px-2 text-[11px] text-sidebar-foreground/45 group-data-[collapsible=icon]:hidden">Uso interno · rede local</p>
+      <SidebarFooter className="border-t border-sidebar-border">
+        <UserMenu />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   )
 }
 
-function NavMenuItem({ item, onNavigate }: { item: NavItem; onNavigate: () => void }) {
+const BADGE_TONE: Record<AlertSeverity, { className: string; label: string }> = {
+  danger: { className: 'bg-destructive/10 text-destructive', label: 'crítica(s)' },
+  warning: { className: 'bg-warning/15 text-amber-800', label: 'de atenção' },
+  info: { className: 'bg-accent text-accent-foreground', label: 'pendente(s)' },
+}
+
+function NavMenuItem({ item, badge, onNavigate }: { item: NavItem; badge: ReturnType<typeof navBadge>; onNavigate: () => void }) {
   const isActive = useMatch({ path: item.to, end: item.end ?? false }) !== null
+  const tone = badge ? BADGE_TONE[badge.severity] : null
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={isActive} tooltip={item.label}>
+      <SidebarMenuButton asChild isActive={isActive} tooltip={badge ? `${item.label} · ${badge.count}` : item.label} className="h-9 data-active:font-semibold">
         <Link to={item.to} onClick={onNavigate} aria-current={isActive ? 'page' : undefined}>
           <item.icon />
-          <span>{item.label}</span>
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          {badge && tone && (
+            <span className={cn('ml-auto rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums group-data-[collapsible=icon]:hidden', tone.className)}>
+              {badge.count}
+              <span className="sr-only"> {tone.label}</span>
+            </span>
+          )}
         </Link>
       </SidebarMenuButton>
     </SidebarMenuItem>

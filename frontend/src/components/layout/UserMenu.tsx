@@ -2,7 +2,6 @@ import { ChevronsUpDown, KeyRound, Loader2, LogOut, UserRound } from 'lucide-rea
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,11 +10,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar'
 import { useLogout, useSession } from '@/features/auth/hooks'
 import { initials } from '@/lib/format'
 
+/** Usuário logado no rodapé da barra lateral: conta, troca de senha e saída. */
 export function UserMenu() {
   const { data: user } = useSession()
+  const { isMobile } = useSidebar()
   const logout = useLogout()
   const navigate = useNavigate()
 
@@ -30,39 +32,43 @@ export function UserMenu() {
 
   if (!user) return null
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-10 gap-2.5 px-2" aria-label="Menu do usuário">
-          <Avatar className="size-8">
-            <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">{initials(user.name)}</AvatarFallback>
-          </Avatar>
-          <span className="hidden text-left leading-tight sm:grid">
-            <span className="max-w-44 truncate text-sm font-medium">{user.name}</span>
-            <span className="max-w-44 truncate text-xs font-normal text-muted-foreground">{user.roles.join(', ')}</span>
-          </span>
-          <ChevronsUpDown className="hidden size-4 text-muted-foreground sm:block" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        <DropdownMenuLabel className="grid font-normal">
-          <span className="truncate text-sm font-medium">{user.name}</span>
-          <span className="truncate text-xs text-muted-foreground">{user.email}</span>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to="/conta">
-            <UserRound /> Minha conta
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/alterar-senha">
-            <KeyRound /> Alterar senha
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" disabled={logout.isPending} onSelect={onLogout}>
-          {logout.isPending ? <Loader2 className="animate-spin" /> : <LogOut />} Sair
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton size="lg" aria-label="Menu do usuário" tooltip={user.name} className="data-[state=open]:bg-sidebar-accent">
+              <Avatar className="size-8">
+                <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">{initials(user.name)}</AvatarFallback>
+              </Avatar>
+              <span className="grid min-w-0 flex-1 text-left leading-tight">
+                <span className="truncate text-sm font-semibold text-foreground">{user.name}</span>
+                <span className="truncate text-xs text-muted-foreground">{user.roles.join(', ')}</span>
+              </span>
+              <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side={isMobile ? 'top' : 'right'} align="end" sideOffset={8} className="w-60">
+            <DropdownMenuLabel className="grid font-normal">
+              <span className="truncate text-sm font-medium">{user.name}</span>
+              <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link to="/conta">
+                <UserRound /> Minha conta
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/alterar-senha">
+                <KeyRound /> Alterar senha
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" disabled={logout.isPending} onSelect={onLogout}>
+              {logout.isPending ? <Loader2 className="animate-spin" /> : <LogOut />} Sair
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
   )
 }

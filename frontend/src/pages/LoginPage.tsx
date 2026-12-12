@@ -3,6 +3,7 @@ import { AlertCircle, Eye, EyeOff, Loader2, LogIn } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
+import loginPhoto from '@/assets/login-imovel.jpg'
 import { BrandWordmark } from '@/components/brand/BrandMark'
 import { FullScreenLoader } from '@/components/feedback/States'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -46,18 +47,22 @@ export function LoginPage() {
 
   return (
     <div className="grid min-h-svh lg:grid-cols-[1.1fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute -bottom-32 -left-16 size-[28rem] rounded-full bg-white/[0.03]" />
-        <BrandWordmark inverted />
-        <div className="relative max-w-md space-y-4">
-          <h1 className="text-3xl font-semibold leading-tight text-white">Imóveis, locações e finanças em um só lugar.</h1>
-          <p className="text-sm leading-relaxed text-white/65">
-            Cadastro de imóveis e ofertas, contratos de locação, cobranças, repasses e acompanhamento comercial — com
-            histórico completo e controle de acesso por perfil.
-          </p>
+      <aside className="relative hidden overflow-hidden bg-primary p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        {/* Foto ilustrativa (imóvel fictício, gerada para o projeto); servida localmente por causa da CSP. */}
+        <img src={loginPhoto} alt="" className="absolute inset-0 size-full object-cover" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary/60 via-transparent via-40% to-primary" />
+        <BrandWordmark inverted className="relative" />
+        <div className="relative max-w-md space-y-8">
+          <div className="space-y-4">
+            <p className="text-4xl font-bold uppercase tracking-[0.18em] text-white">Altum Morada</p>
+            <h1 className="text-2xl font-semibold leading-snug text-white">Imóveis, locações e finanças em um só lugar.</h1>
+            <p className="text-sm leading-relaxed text-white/85">
+              Cadastro de imóveis e ofertas, contratos de locação, cobranças, repasses e acompanhamento comercial — com
+              histórico completo e controle de acesso por perfil.
+            </p>
+          </div>
+          <p className="text-xs text-white/70">Uso interno · acesso restrito a colaboradores autorizados</p>
         </div>
-        <p className="relative text-xs text-white/40">Uso interno · acesso restrito a colaboradores autorizados</p>
       </aside>
 
       <main className="flex items-center justify-center p-6 sm:p-12">

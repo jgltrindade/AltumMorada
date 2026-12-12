@@ -8,6 +8,8 @@ export interface NavItem {
   permission?: string | readonly string[]
   /** Marca o item como ativo apenas na rota exata. */
   end?: boolean
+  /** Códigos de alerta do dashboard somados no contador do item (ver `ALERTS` em `features/dashboard/schemas.ts`). */
+  alerts?: readonly string[]
 }
 
 export interface NavGroup {
@@ -38,7 +40,7 @@ export const navigation: NavGroup[] = [
   {
     label: 'Comercial',
     items: [
-      { label: 'Leads', to: '/leads', icon: Target, permission: 'leads.read' },
+      { label: 'Leads', to: '/leads', icon: Target, permission: 'leads.read', alerts: ['leads_unassigned'] },
       { label: 'Negociações', to: '/negociacoes', icon: Handshake, permission: 'negotiations.read' },
       { label: 'Visitas', to: '/visitas', icon: CalendarClock, permission: 'visits.read' },
       { label: 'Roleta', to: '/roleta', icon: Shuffle, permission: 'leads.read' },
@@ -47,16 +49,16 @@ export const navigation: NavGroup[] = [
   {
     label: 'Locações',
     items: [
-      { label: 'Contratos', to: '/contratos', icon: FileSignature, permission: 'rentals.contracts.read' },
-      { label: 'Manutenções', to: '/manutencoes', icon: Wrench, permission: 'maintenance.read' },
+      { label: 'Contratos', to: '/contratos', icon: FileSignature, permission: 'rentals.contracts.read', alerts: ['contracts_expiring', 'guarantees_expiring', 'guarantees_expired'] },
+      { label: 'Manutenções', to: '/manutencoes', icon: Wrench, permission: 'maintenance.read', alerts: ['maintenance_urgent'] },
     ],
   },
   {
     label: 'Financeiro',
     items: [
-      { label: 'Cobranças', to: '/cobrancas', icon: Receipt, permission: 'rentals.contracts.read' },
-      { label: 'Reajustes', to: '/reajustes', icon: TrendingUp, permission: 'rentals.contracts.read' },
-      { label: 'Repasses', to: '/repasses', icon: Landmark, permission: 'transfers.calculate' },
+      { label: 'Cobranças', to: '/cobrancas', icon: Receipt, permission: 'rentals.contracts.read', alerts: ['charges_overdue'] },
+      { label: 'Reajustes', to: '/reajustes', icon: TrendingUp, permission: 'rentals.contracts.read', alerts: ['adjustments_due', 'adjustments_to_approve'] },
+      { label: 'Repasses', to: '/repasses', icon: Landmark, permission: 'transfers.calculate', alerts: ['transfers_to_approve', 'transfers_to_pay'] },
     ],
   },
   {
@@ -81,4 +83,24 @@ export function visibleNavigation(permissions: readonly string[]): NavGroup[] {
   return navigation
     .map((group) => ({ ...group, items: group.items.filter((item) => allowed(item, permissions)) }))
     .filter((group) => group.items.length > 0)
+}
+
+export type AlertSeverity = 'danger' | 'warning' | 'info'
+
+const SEVERITY_RANK: Record<AlertSeverity, number> = { info: 0, warning: 1, danger: 2 }
+
+/** Contador do item no menu: soma dos alertas associados e a severidade mais alta entre eles (nulo quando zero). */
+export function navBadge(
+  item: NavItem,
+  alerts: readonly { code: string; severity: AlertSeverity; count: number }[],
+): { count: number; severity: AlertSeverity } | null {
+  if (!item.alerts) return null
+  let count = 0
+  let severity: AlertSeverity = 'info'
+  for (const alert of alerts) {
+    if (!item.alerts.includes(alert.code) || alert.count <= 0) continue
+    count += alert.count
+    if (SEVERITY_RANK[alert.severity] > SEVERITY_RANK[severity]) severity = alert.severity
+  }
+  return count > 0 ? { count, severity } : null
 }

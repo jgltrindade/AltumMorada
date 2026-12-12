@@ -137,9 +137,9 @@ Refresh tokens são armazenados apenas como hash SHA-256. Desativar um usuário 
 
 | Peça | Onde | Uso |
 |---|---|---|
-| Tokens de cor | `src/index.css` | Azul-marinho institucional (`--primary`, `--sidebar`), `--success` (verde), `--destructive` (vermelho), `--warning` |
-| Layout | `layouts/AppLayout.tsx`, `components/layout/` | Sidebar recolhível (ícones no desktop, gaveta no celular) + cabeçalho com menu do usuário |
-| Navegação | `app/navigation.ts` | Itens com permissão exigida; **só módulos implementados** aparecem (sem itens "em breve") |
+| Tokens de cor e tipografia | `src/index.css` | Direção "corporativo moderno" (2026-12-09): fundo `#f6f7f9`, cartões brancos com borda e sombra sutis (`components/ui/card.tsx`), azul-marinho `--primary` como única cor de marca; `--success`/`--destructive`/`--warning` só indicam situação; `--chart-1…5` = série da carteira. Fonte Public Sans (`@fontsource-variable/public-sans`, servida localmente por causa da CSP) |
+| Layout | `layouts/AppLayout.tsx`, `components/layout/` | Barra lateral branca recolhível (ícones no desktop pela borda ou Ctrl+B, gaveta no celular) com o menu do usuário no rodapé; cabeçalho só no celular (abre a gaveta) |
+| Navegação | `app/navigation.ts` | Itens com permissão exigida; **só módulos implementados** aparecem (sem itens "em breve"). `alerts` liga o item a códigos de alerta do dashboard; `navBadge` soma as contagens e mostra o contador com a severidade mais alta |
 | Guardas de rota | `app/RequireAuth.tsx`, `app/RequirePermission.tsx` | Sessão, troca de senha obrigatória e permissão (UX; o backend responde 403) |
 | Tabela | `components/data/DataTable.tsx` | Paginação no servidor, skeleton, vazio, erro com nova tentativa, opacidade ao recarregar |
 | Filtros | `components/data/SearchInput.tsx`, `hooks/use-debounced-value.ts` | Busca com atraso; filtros e página na URL (recarregar/compartilhar mantém a visão) |
@@ -199,6 +199,8 @@ Os testes rodam no **Microsoft.Testing.Platform** (`global.json`), exigido pelo 
 
 | Data | Decisão | Alternativas descartadas |
 |---|---|---|
+| 2026-12-09 | Redesign "corporativo moderno" (direção 09 da tela de design): barra lateral branca com contadores, usuário no rodapé, Início com abas de indicadores por área, lista "Requer atenção", carteira em rosca e agenda | Manter o visual da Fase 3 (sidebar azul-marinho, blocos de indicadores por seção); direções editoriais ou escuras (menos corporativas) |
+| 2026-12-09 | Contadores do menu derivados dos alertas do `GET /api/dashboard` (mesma consulta do Início, cache compartilhado) | Endpoint próprio de contadores (mais uma consulta por página sem ganho; os alertas já respeitam permissão e escopo) |
 | 2026-12-05 | .NET 10 LTS + EF Core 10 + provedor Oracle | Pomelo (sem EF 10); .NET 11 (STS); .NET 8/EF 9 (fim de suporte) |
 | 2026-12-05 | Monólito modular, mesma origem via Nginx | Microsserviços; SPA em origem separada com CORS |
 | 2026-12-05 | Tokens em cookies HttpOnly + CSRF double-submit | Tokens em `localStorage` (expostos a XSS) |

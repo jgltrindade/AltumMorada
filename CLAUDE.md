@@ -54,7 +54,9 @@ Ver `docs/planning.md` §7 e `docs/security.md`.
 - TypeScript strict; evitar `any` (usar `unknown` + validação Zod nas bordas).
 - Dados do servidor sempre via TanStack Query + API real — **proibido** dado estático simulando operação.
 - Toda página: estados de carregamento, vazio, erro e sucesso. Todo botão executa ação real.
-- Identidade: base clara, azul-marinho institucional, cinzas neutros, verde (positivo), vermelho (alerta/atraso), sidebar + cabeçalho, ícones Lucide.
+- Identidade ("corporativo moderno", 2026-12-09): fundo cinza-claro, cartões brancos com borda e sombra sutis, azul-marinho
+  institucional como única cor de marca, verde (positivo), vermelho (alerta/atraso), âmbar (atenção), fonte Public Sans,
+  barra lateral branca com contadores e usuário no rodapé, ícones Lucide. Tokens em `src/index.css`.
 - CSP de produção: sem script inline, `eval` ou recursos externos. Conferir com `npm run build && npm run preview`.
 - Reutilizar o design system (`docs/architecture.md` §6): `DataTable`, `PageHeader`, `FormField`, `ConfirmDialog`, estados de `States.tsx`.
 - Novo módulo = item em `app/navigation.ts` (com permissão) + rota `lazy` com `RequirePermission`. Nunca adicionar item de menu sem tela funcional.
@@ -71,6 +73,7 @@ docker compose -f infrastructure/docker-compose.dev.yml --env-file .env up -d   
 docker compose -f infrastructure/docker-compose.yml --env-file .env up -d --build      # stack completo (HTTPS)
 infrastructure/scripts/backup.sh [destino] [--keep N] | restore.sh <pasta>          # ou .ps1 no Windows
 node tests/e2e/acceptance.mjs | verify-restore.mjs | concurrency.mjs               # E2E contra o stack (tests/e2e/README.md)
+node tests/e2e/demo-data.mjs                                                         # dados fictícios no banco de dev (só localhost, uma vez)
 ```
 
 ## Ambiente de desenvolvimento conhecido
