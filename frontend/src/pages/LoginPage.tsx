@@ -51,6 +51,11 @@ export function LoginPage() {
         {/* Foto ilustrativa (imóvel fictício, gerada para o projeto); servida localmente por causa da CSP. */}
         <img src={loginPhoto} alt="" className="absolute inset-0 size-full object-cover" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary/60 via-transparent via-40% to-primary" />
+        <div className="login-wave" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
         <BrandWordmark inverted className="relative" />
         <div className="relative max-w-md space-y-8">
           <div className="space-y-4">
