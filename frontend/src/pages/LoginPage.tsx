@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import loginPhoto from '@/assets/login-imovel.jpg'
 import { BrandWordmark } from '@/components/brand/BrandMark'
+import { WaveDivider } from '@/components/brand/WaveDivider'
 import { FullScreenLoader } from '@/components/feedback/States'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -46,33 +47,29 @@ export function LoginPage() {
   })
 
   return (
-    <div className="grid min-h-svh lg:grid-cols-[1.1fr_1fr]">
-      <aside className="relative hidden overflow-hidden bg-primary p-12 text-white lg:flex lg:flex-col lg:justify-between">
+    <div className="grid min-h-svh grid-rows-[auto_1fr] lg:grid-cols-[1.1fr_1fr] lg:grid-rows-none">
+      {/* No celular a foto fica no topo (com a onda na horizontal); no desktop, à esquerda (onda na vertical). */}
+      <aside className="relative flex h-[42svh] min-h-72 flex-col justify-between overflow-hidden bg-primary px-6 pt-6 pb-16 text-white sm:px-12 lg:h-auto lg:p-12">
         {/* Foto ilustrativa (imóvel fictício, gerada para o projeto); servida localmente por causa da CSP. */}
-        <img src={loginPhoto} alt="" className="absolute inset-0 size-full object-cover" />
+        <img src={loginPhoto} alt="" className="absolute inset-0 size-full object-cover object-[50%_35%] lg:object-center" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-primary/60 via-transparent via-40% to-primary" />
-        <div className="login-wave" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
+        <WaveDivider />
         <BrandWordmark inverted className="relative" />
         <div className="relative max-w-md space-y-8">
-          <div className="space-y-4">
-            <p className="text-4xl font-bold uppercase tracking-[0.18em] text-white">Altum Morada</p>
-            <h1 className="text-2xl font-semibold leading-snug text-white">Imóveis, locações e finanças em um só lugar.</h1>
-            <p className="text-sm leading-relaxed text-white/85">
+          <div className="space-y-2 lg:space-y-4">
+            <p className="text-2xl font-bold uppercase tracking-[0.18em] text-white lg:text-4xl">Altum Morada</p>
+            <h1 className="text-base font-semibold leading-snug text-white lg:text-2xl">Imóveis, locações e finanças em um só lugar.</h1>
+            <p className="hidden text-sm leading-relaxed text-white/85 lg:block">
               Cadastro de imóveis e ofertas, contratos de locação, cobranças, repasses e acompanhamento comercial — com
               histórico completo e controle de acesso por perfil.
             </p>
           </div>
-          <p className="text-xs text-white/70">Uso interno · acesso restrito a colaboradores autorizados</p>
+          <p className="hidden text-xs text-white/70 lg:block">Uso interno · acesso restrito a colaboradores autorizados</p>
         </div>
       </aside>
 
-      <main className="flex items-center justify-center p-6 sm:p-12">
+      <main className="flex items-start justify-center px-6 pt-4 pb-10 sm:p-12 lg:items-center">
         <div className="w-full max-w-sm space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <BrandWordmark className="lg:hidden" />
           <div className="space-y-1.5">
             <h2 className="text-2xl font-semibold tracking-tight">Entrar</h2>
             <p className="text-sm text-muted-foreground">Use seu e-mail corporativo e senha.</p>
